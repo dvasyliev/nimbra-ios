@@ -21,6 +21,8 @@ nonisolated final class FakeEngine: MailEngine {
         /// Holds each `refreshMailbox` until signalled, once it said it started (a slow
         /// first download).
         var refreshGate: DispatchSemaphore?
+        /// Holds `senderThreads` until signalled.
+        var senderGate: DispatchSemaphore?
         /// Holds a count response after it was read, so the listing can overlap a newer request.
         var countsGate: DispatchSemaphore?
         var refreshStarted: AsyncStream<String>.Continuation?
@@ -104,6 +106,8 @@ nonisolated final class FakeEngine: MailEngine {
         var files: [String: Data] = [:]
         // MARK: Notifications
         var preferences = Fixture.preferences
+        /// What `senderThreads` answers, by "account page" ("first" for the first).
+        var senderPages: [String: ThreadPage] = [:]
         /// Snoozes by account, soonest first.
         var snoozed: [String: [SnoozedThread]] = [:]
         /// What `wakeDue` brings back, by account (then out of `snoozed`).
@@ -1073,6 +1077,29 @@ nonisolated final class FakeEngine: MailEngine {
     func markReadAfterMs() -> UInt32? { state.withLock { $0.markReadAfterMs } }
 
     func preferences() -> Preferences { state.withLock { $0.preferences } }
+
+    /// Rows of one sender's address, two or more, as the engine groups them.
+    func senderGroups(accountId: String?, mailbox: Mailbox, options: GroupOptions, rows: [NimbraCore.ThreadRow]) -> [NimbraCore.SenderGroup] {
+        state.withLock { $0.calls.append("senderGroups \(accountId ?? "all") \(mailbox) \(rows.count)") }
+        var order: [String] = []
+        var groups: [String: [NimbraCore.ThreadRow]] = [:]
+        for row in rows where !(options.unreadOnly && !row.unread) {
+            guard let sender = row.senderAddress else { continue }
+            if groups[sender] == nil { order.append(sender) }
+            groups[sender, default: []].append(row)
+        }
+        return order.compactMap { sender in
+            let threads = groups[sender, default: []]
+            return threads.count >= 2 ? NimbraCore.SenderGroup(sender: sender, threads: threads) : nil
+        }
+    }
+
+    func senderThreads(accountId: String, mailbox: Mailbox, address: String, unreadOnly: Bool, page: String?) throws -> ThreadPage {
+        state.withLock { $0.senderGate }?.wait()
+        let asked = "\(accountId) \(page ?? "first")"
+        try record("senderThreads \(asked)", "senderThreads")
+        return state.withLock { $0.senderPages[asked] ?? ThreadPage(threads: [], nextPage: nil) }
+    }
 
     // MARK: Settings
 

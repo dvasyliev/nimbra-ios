@@ -8,6 +8,8 @@ nonisolated struct MailboxNavigation {
         case gatekeeper
         /// The mail templates (`TemplatesView`), every account's.
         case templates
+        /// The conversations of a group, over the list it is in (`SenderGroupView`).
+        case senderGroup(SenderGroupRef)
     }
 
     var tab: AppTab = .inbox
@@ -15,6 +17,8 @@ nonisolated struct MailboxNavigation {
     var mailboxPath: [MailboxPage] = []
     /// Gatekeeper is open over the Inbox, under the thread if there is one.
     var showsInboxGatekeeper = false
+    /// The group open over the Inbox, under the thread if there is one.
+    var inboxGroup: SenderGroupRef?
 
     init(tab: AppTab = .inbox, mailbox: ListingKey? = nil, inboxThread: MailThread.ID? = nil) {
         self.tab = tab
@@ -52,7 +56,10 @@ nonisolated struct MailboxNavigation {
         }
         set {
             guard let mailbox else { return }
-            mailboxPath = [.mailbox(mailbox)] + (mailboxPath.contains(.gatekeeper) ? [.gatekeeper] : []) + newValue.map(MailboxPage.thread)
+            let under = mailboxPath.dropFirst().filter { page in
+                if case .thread = page { false } else { true }
+            }
+            mailboxPath = [.mailbox(mailbox)] + under + newValue.map(MailboxPage.thread)
         }
     }
 
@@ -68,9 +75,15 @@ nonisolated struct MailboxNavigation {
 
     /// The Inbox's stack: Gatekeeper when it is open, then the threads.
     var inboxPages: [MailboxPage] {
-        get { (showsInboxGatekeeper ? [.gatekeeper] : []) + inboxPath.map(MailboxPage.thread) }
+        get {
+            (showsInboxGatekeeper ? [.gatekeeper] : []) + (inboxGroup.map { [.senderGroup($0)] } ?? [])
+                + inboxPath.map(MailboxPage.thread)
+        }
         set {
             showsInboxGatekeeper = newValue.contains(.gatekeeper)
+            inboxGroup = newValue.lazy.compactMap { page in
+                if case .senderGroup(let ref) = page { ref } else { nil }
+            }.first
             inboxPath = newValue.compactMap { page in
                 guard case .thread(let id) = page else { return nil }
                 return id
@@ -156,6 +169,7 @@ nonisolated struct MailboxNavigation {
             if changed {
                 readerThread = nil
                 showsInboxGatekeeper = false
+                inboxGroup = nil
             }
         }
     }

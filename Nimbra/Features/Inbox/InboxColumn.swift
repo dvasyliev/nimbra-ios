@@ -128,6 +128,7 @@ struct InboxList: View {
         // MARK: Selection: the actions' bar at the list's foot (no tabs beside a thread).
         .selectsThreads(in: app.inboxKey, sitsOnTabBar: false)
         .followsSelectedThread()
+        .senderGroupAlerts(app.inboxKey)
         .background {
             if threads.isEmpty, listing?.isListed == true {
                 if showsInboxZero { InboxZeroView(pull: pulled) }
