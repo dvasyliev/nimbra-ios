@@ -105,6 +105,8 @@ extension AppModel {
             var asked = Set([listings[key]?.nextPage].compactMap(\.self))
             while picked < Self.selectAllMost, listings[key]?.nextPage != nil {
                 let loaded = listings[key]?.threads.count ?? 0
+                // Those in groups are not picked, but they count: else all of the mailbox loads.
+                if preferences.groupBySender, loaded >= Self.selectAllMost { break }
                 await loadMoreListing(key)
                 // Changed meanwhile: what the person did since wins.
                 guard selection?.key == key, selection?.ids.count == picked else { return }
