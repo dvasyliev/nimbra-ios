@@ -111,6 +111,10 @@ struct SenderGroupView: View {
         .onChange(of: app.preferences.groupBySender) { _, on in
             if !on { dismiss() }
         }
+        // Another Space or account shown: the list under it is no longer the group's.
+        .onChange(of: app.inboxKey) { before, _ in
+            if before == ref.key { dismiss() }
+        }
         // Emptied while a thread was open over it.
         .onAppear { leaveWhenEmpty(listed) }
     }

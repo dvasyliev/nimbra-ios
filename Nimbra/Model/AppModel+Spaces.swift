@@ -194,6 +194,7 @@ extension AppModel {
         spaceGeneration += 1
         let every = listings.keys.filter(\.isEveryAccount)
         for key in every { listings[key] = nil }
+        forgetSenderGroups { $0.isEveryAccount || !spaceAccountIDs.contains($0.account) }
         everyPerAccount = [:]
         allInboxesParts = [:]
         everyMessagesNext = [:]

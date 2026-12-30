@@ -82,7 +82,8 @@ extension AppModel {
         if let group = senderGroups(in: key, threads: shown).first(where: { $0.sender == sender }) {
             return group.threads
         }
-        let current = Dictionary((shown + found(in: key)).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let older = key == inboxKey ? inboxFilter.apply(found(in: key)) : found(in: key)
+        let current = Dictionary((shown + older).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return previous.compactMap { current[$0.id] }
     }
 
@@ -111,7 +112,8 @@ extension AppModel {
 
     /// Whether the group's sender may have more mail than is shown: its count ends in "+".
     func hasOlderMail(_ ref: SenderGroupRef) -> Bool {
-        if let search = groupSearches[ref] { return !search.ask.isEmpty }
+        // A search under the inbox's other filter says nothing about this one.
+        if let search = groupSearches[ref], search.unreadOnly == groupOptions(ref.key).unreadOnly { return !search.ask.isEmpty }
         return !wholeGroups.contains(ref) && !accountsToAsk(ref.key).isEmpty
     }
 
@@ -128,9 +130,10 @@ extension AppModel {
         if selection?.sender != nil { selection = nil }
     }
 
-    /// A mail check of `key`: what closed groups found goes, except what a question names.
+    /// A mail check of `key`: what closed groups found goes, except what a question names
+    /// or the Move to sheet is up for.
     func forgetFoundMail(_ key: ListingKey) {
-        let kept = [openGroup, groupAsk?.ref, groupNeedsAccess?.ref]
+        let kept = [openGroup, groupAsk?.ref, groupNeedsAccess?.ref, groupLabelling == nil ? nil : groupLabellingRef]
         for ref in groupSearches.keys where ref.key == key && !kept.contains(ref) { groupSearches[ref] = nil }
         wholeGroups = wholeGroups.filter { $0.key != key || $0 == openGroup }
     }
@@ -248,6 +251,17 @@ extension AppModel {
                 groupSearches[ref]?.found.append(thread)
             }
         }
+    }
+
+    /// The lists `picks` chooses are of other accounts now, or gone: what their groups found
+    /// goes, and what was asked about them.
+    func forgetSenderGroups(in picks: (ListingKey) -> Bool) {
+        groupSearches = groupSearches.filter { !picks($0.key.key) }
+        groupRows = groupRows.filter { !picks($0.key.key) }
+        wholeGroups = wholeGroups.filter { !picks($0.key) }
+        if let ref = groupAsk?.ref, picks(ref.key) { groupAsk = nil }
+        if let ref = groupNeedsAccess?.ref, picks(ref.key) { groupNeedsAccess = nil }
+        if let ref = groupLabellingRef, picks(ref.key) { groupLabelling = nil }
     }
 
     func forgetSenderGroups() {
