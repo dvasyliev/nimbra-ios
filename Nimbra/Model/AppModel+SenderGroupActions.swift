@@ -27,7 +27,9 @@ extension AppModel {
         case .done: await runBulk(.apply(.done), on: ids)
         case .trash: await runBulk(.apply(.trash), on: ids)
         case .deleteForever:
-            if await deleteForever(ids) == .needsFullAccess { groupNeedsAccess = ask }
+            let generation = spaceGeneration
+            // Another Space by now, or other accounts in it: not asked there.
+            if await deleteForever(ids) == .needsFullAccess, generation == spaceGeneration { groupNeedsAccess = ask }
         }
     }
 
@@ -41,6 +43,14 @@ extension AppModel {
     /// kind of account needs none).
     func groupAccessAccount(_ ask: GroupAsk) -> Account.ID? {
         stillIn(ask.ref, ask.ids).lazy.map(\.account).first { self.account($0)?.kind == .gmail }
+    }
+
+    /// Asks Google for the full access Delete forever needs, then deletes what was asked about.
+    func allowGroupDelete(_ ask: GroupAsk, authenticate: WebAuthenticator) async {
+        groupSigningIn = ask.ref
+        defer { groupSigningIn = nil }
+        guard let account = groupAccessAccount(ask), await grantFullAccess(to: account, authenticate: authenticate) else { return }
+        await confirmGroup(ask)
     }
 
     func moveGroup(_ ref: SenderGroupRef, _ threads: [MailThread]) {

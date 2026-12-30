@@ -29,11 +29,7 @@ private struct SenderGroupAlerts: ViewModifier {
             }
             .alert("One more permission", isPresented: isPresent(\.groupNeedsAccess), presenting: asked(app.groupNeedsAccess)) { ask in
                 Button("Continue") {
-                    Task {
-                        guard let account = app.groupAccessAccount(ask),
-                              await app.grantFullAccess(to: account, authenticate: webAuthenticationSession.authenticator) else { return }
-                        await app.confirmGroup(ask)
-                    }
+                    Task { await app.allowGroupDelete(ask, authenticate: webAuthenticationSession.authenticator) }
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in
