@@ -183,6 +183,19 @@ struct SenderGroupOlderTests {
         #expect(app.groupSearches[ref] == nil)
     }
 
+    // MARK: Asked about
+
+    @Test func aRefreshMeanwhileTakesNoneFromWhatWasAskedAbout() async throws {
+        let (app, engine, ref) = await opened()
+        app.closeSenderGroup(in: ref.key)
+        app.askGroup(.done, ref, app.members(of: Self.shop, in: ref.key, previous: []))
+        let ask = try #require(app.groupAsk)
+        #expect(ask.ids.count == 4)
+        await app.refresh(ref.key)
+        await app.confirmGroup(ask)
+        #expect(engine.calls.contains("applyMany s2,s1,o1,o2 done"))
+    }
+
     // MARK: Beside the list (wide layouts)
 
     private func id(_ thread: String) -> Nimbra.MailThread.ID { .init(account: "g1", thread: thread) }

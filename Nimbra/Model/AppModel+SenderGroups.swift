@@ -128,9 +128,10 @@ extension AppModel {
         if selection?.sender != nil { selection = nil }
     }
 
-    /// A mail check of `key`: what closed groups found goes.
+    /// A mail check of `key`: what closed groups found goes, except what a question names.
     func forgetFoundMail(_ key: ListingKey) {
-        for ref in groupSearches.keys where ref.key == key && ref != openGroup { groupSearches[ref] = nil }
+        let kept = [openGroup, groupAsk?.ref, groupNeedsAccess?.ref]
+        for ref in groupSearches.keys where ref.key == key && !kept.contains(ref) { groupSearches[ref] = nil }
         wholeGroups = wholeGroups.filter { $0.key != key || $0 == openGroup }
     }
 
