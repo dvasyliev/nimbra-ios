@@ -32,6 +32,7 @@ struct MailboxListView: View {
     /// Beside a thread (iPad, Duo): no tabs under the list, so the selection's bar sits at
     /// its foot.
     @Environment(\.selectThread) private var selectThread
+    @Environment(\.pushesMailboxPages) private var pushesMailboxPages
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
 
@@ -44,6 +45,7 @@ struct MailboxListView: View {
                         switch page {
                         case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, portraitPath.wrappedValue.contains(.gatekeeper))
                         case .gatekeeper: GatekeeperView(key: key).inboxHeader(.gatekeeper)
+                        case .senderGroup(let ref): SenderGroupView(ref: ref)
                         case .mailbox, .scheduled, .templates: EmptyView()
                         }
                     }
@@ -53,7 +55,7 @@ struct MailboxListView: View {
             .environment(portraitHeader)
             .overlay(alignment: .top) {
                 Group {
-                    if app.isSelecting(in: key), portraitPath.wrappedValue.isEmpty {
+                    if app.isSelecting(in: key), portraitPath.wrappedValue.isEmpty || app.selection?.sender != nil {
                         SelectionHeaderRow()
                             .transition(.opacity)
                     } else {
@@ -102,7 +104,11 @@ struct MailboxListView: View {
                             .padding(.top, 8)
                             .padding(.bottom, 4)
                     }
-                    ForEach(groups(threads)) { group in
+                    let entries = app.entries(in: key, threads: threads)
+                    let grouped = Dictionary(entries.compactMap { entry in
+                        if case .group = entry { (entry.id, entry) } else { nil }
+                    }, uniquingKeysWith: { first, _ in first })
+                    ForEach(groups(entries.map(\.thread))) { group in
                         Text(group.title)
                             .nimbraText(.overline)
                             .foregroundStyle(Color.textFaint)
@@ -112,7 +118,12 @@ struct MailboxListView: View {
                             .padding(.bottom, 6)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(group.threads) { thread in
-                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
+                            if case .group(let sender, let members) = grouped[thread.id] {
+                                SenderGroupLink(key: key, sender: sender, threads: members, pushesPage: usesMailboxPath || pushesMailboxPages)
+                                    .environment(\.listsEveryAccount, key.isEveryAccount)
+                            } else {
+                                MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
+                            }
                         }
                     }
                     if listing?.nextPage != nil {
@@ -150,6 +161,7 @@ struct MailboxListView: View {
             await app.refreshListing(key)
             return (app.listings[key]?.threads ?? []).count { !before.contains($0.id) }
         }
+        .senderGroupAlerts(key)
         .snoozesThread($snoozing, app: app)
         // MARK: Selection: the actions' bar where the tab bar was (at the list's foot beside a thread).
         .selectsThreads(in: key, sitsOnTabBar: selectThread == nil)

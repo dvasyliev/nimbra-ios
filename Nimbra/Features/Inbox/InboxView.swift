@@ -92,6 +92,7 @@ struct InboxView: View {
                         .ignoresSafeArea()
                 }
             }
+            .senderGroupAlerts(app.inboxKey)
             .navigationTitle("Inbox")
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -105,6 +106,7 @@ struct InboxView: View {
                 switch page {
                 case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, path.contains(.gatekeeper))
                 case .gatekeeper: GatekeeperView(key: app.inboxKey).inboxHeader(.gatekeeper)
+                case .senderGroup(let ref): SenderGroupView(ref: ref)
                 case .mailbox, .scheduled, .templates: EmptyView()
                 }
             }
@@ -118,7 +120,7 @@ struct InboxView: View {
         // thread's on a push (see `InboxHeader`).
         .overlay(alignment: .top) {
             Group {
-                if app.isSelecting(in: app.inboxKey), path.isEmpty {
+                if app.isSelecting(in: app.inboxKey), path.isEmpty || app.selection?.sender != nil {
                     SelectionHeaderRow()
                         .accessibilitySortPriority(1)
                         .transition(.opacity)

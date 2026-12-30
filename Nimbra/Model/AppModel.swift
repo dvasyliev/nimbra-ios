@@ -81,6 +81,19 @@ final class AppModel {
     @ObservationIgnored var isPlaceRestored = false
     /// The listings loaded so far, by account and mailbox.
     var listings: [ListingKey: Listing] = [:]
+    /// Group mail by sender (`AppModel+SenderGroups`): what open groups found, those whose
+    /// sender has nothing older, the group on screen and what its menu asks.
+    var groupSearches: [SenderGroupRef: SenderGroupSearch] = [:]
+    /// The conversations each open group last listed: the one left of a group stays listed
+    /// and can be selected.
+    var groupRows: [SenderGroupRef: [MailThread]] = [:]
+    var wholeGroups: Set<SenderGroupRef> = []
+    var groupAsk: GroupAsk?
+    var groupNeedsAccess: GroupAsk?
+    var groupLabelling: LabelRequest?
+    @ObservationIgnored var groupLabellingKey: ListingKey?
+    @ObservationIgnored var openGroup: SenderGroupRef?
+    @ObservationIgnored var groupCache: [ListingKey: (input: GroupInput, groups: [SenderThreads])] = [:]
     /// How each account's inbox is divided, as last read (`AppModel+Categories`).
     var categories: [Account.ID: InboxCategories] = [:]
     /// Threads that left a listing here and are kept out of what it brings back, until

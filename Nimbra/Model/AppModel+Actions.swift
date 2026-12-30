@@ -39,6 +39,8 @@ extension AppModel {
         for listing in listings.values {
             if let thread = listing.threads.first(where: { $0.id == id }) { return thread }
         }
+        let inGroups = groupSearches.values.lazy.flatMap(\.found)
+        if let thread = inGroups.first(where: { $0.id == id }) { return thread }
         return waitingMail.first { $0.id == id } ?? snoozedThreads[id.account]?.first { $0.id == id } ?? searchResults.first { $0.id == id }
     }
 
@@ -47,6 +49,8 @@ extension AppModel {
     @discardableResult
     func act(_ id: MailThread.ID, _ action: ThreadAction, removes: Bool = false, change: (inout MailThread) -> Void = { _ in }) async -> ActionOutcome? {
         let before = (listings, opened, searchResults, waitingMail)
+        // Only the thread's own copy: a group's search may go on meanwhile.
+        let found = groupSearches.compactMapValues { $0.found.first { $0.id == id } }
         if removes { remove(id) } else { update(id, change) }
         let outcome = await engine(for: id.account, report: true) {
             try $0.apply(accountId: id.account, threadId: id.thread, action: action)
@@ -54,6 +58,13 @@ extension AppModel {
         switch outcome {
         case nil:
             (listings, opened, searchResults, waitingMail) = before
+            for (ref, thread) in found {
+                if let index = groupSearches[ref]?.found.firstIndex(where: { $0.id == id }) {
+                    groupSearches[ref]?.found[index] = thread
+                } else {
+                    groupSearches[ref]?.found.append(thread)
+                }
+            }
             if removes { forgetLeft(id) }
         case .done: reached(id.account)
         // Offline: it waits on the device and is made once the server can be reached.
@@ -78,6 +89,9 @@ extension AppModel {
             }
         }
         if opened[id] != nil { change(&opened[id]!) }
+        for (ref, search) in groupSearches {
+            if let index = search.found.firstIndex(where: { $0.id == id }) { change(&groupSearches[ref]!.found[index]) }
+        }
         if let index = searchResults.firstIndex(where: { $0.id == id }) { change(&searchResults[index]) }
         if let index = waitingMail.firstIndex(where: { $0.id == id }) { change(&waitingMail[index]) }
     }
@@ -90,6 +104,8 @@ extension AppModel {
             if listings[key]?.threads.contains(where: { $0.id == id }) == true { from.append(key) }
             listings[key]?.threads.removeAll { $0.id == id }
         }
+        let found = leaveFound([id]) { $0.account == id.account || $0.isEveryAccount }
+        for key in found[id] ?? [] where !from.contains(key) { from.append(key) }
         noteLeft(id, from: from)
         opened[id] = nil
         searchResults.removeAll { $0.id == id }

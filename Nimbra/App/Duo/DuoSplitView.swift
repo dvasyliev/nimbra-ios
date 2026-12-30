@@ -209,6 +209,7 @@ struct DuoSplitView: View {
                             switch page {
                             case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, navigation.mailboxPages.contains(.gatekeeper))
                             case .gatekeeper: GatekeeperView(key: mailbox)
+                            case .senderGroup(let ref): SenderGroupView(ref: ref)
                             case .mailbox, .scheduled, .templates: EmptyView()
                             }
                         }
@@ -326,10 +327,12 @@ private struct DuoInboxColumn<Sky: View>: View {
     var showsGatekeeper: Binding<Bool>?
     /// The header row over the stack, as on the iPhone.
     @State private var header = InboxHeader(reservesSpace: true)
+    /// The open sender group over the list, for the header row's Back to pop.
+    @State private var path: [MailboxNavigation.MailboxPage] = []
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             InboxList(showsChips: showsChips, showsInboxZero: false, chipsWidth: headerWidth, pulled: $pulled)
                 // The whole column, also when the list has nothing to show.
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -340,7 +343,11 @@ private struct DuoInboxColumn<Sky: View>: View {
                 .navigationDestination(isPresented: showsGatekeeper ?? .constant(false)) {
                     GatekeeperView(key: app.inboxKey).inboxHeader(.gatekeeper)
                 }
+                .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
+                    if case .senderGroup(let ref) = page { SenderGroupView(ref: ref) }
+                }
         }
+        .environment(\.pushesMailboxPages, true)
         .environment(\.gatekeeper, showsGatekeeper.map { shows in
             GatekeeperPlace(key: app.inboxKey, open: { shows.wrappedValue = true }, leaveThread: { selection = nil }, close: { shows.wrappedValue = false })
         })
@@ -363,7 +370,9 @@ private struct DuoInboxColumn<Sky: View>: View {
                 .accessibilitySortPriority(1)
                 .transition(.opacity)
         } else {
-            InboxHeaderRow(header: header) { showsGatekeeper?.wrappedValue = false } listLeading: {
+            InboxHeaderRow(header: header) {
+                if path.isEmpty { showsGatekeeper?.wrappedValue = false } else { path.removeLast() }
+            } listLeading: {
                 InboxToolbar.Account()
             } listTitle: {
                 InboxToolbar.Title(wrapsAtAccessibilitySizes: true)
