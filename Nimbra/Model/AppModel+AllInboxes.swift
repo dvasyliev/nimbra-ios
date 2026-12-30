@@ -74,7 +74,6 @@ extension AppModel {
     }
 
     func refreshAllInboxes() async {
-        forgetFoundMail(.allInboxes)
         await refreshEvery(.inbox)
     }
 
