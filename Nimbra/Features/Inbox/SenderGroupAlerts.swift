@@ -62,7 +62,7 @@ private struct SenderGroupAlerts: ViewModifier {
 
     private func message(_ ask: GroupAsk) -> Text {
         var lines: [String] = []
-        if ask.kind != .deleteForever, ask.starred > 0 { lines.append(String(localized: "\(ask.starred) of them are starred.")) }
+        if ask.starred > 0 { lines.append(String(localized: "\(ask.starred) of them are starred.")) }
         if ask.more { lines.append(String(localized: "Older conversations with this sender stay.")) }
         return Text(verbatim: lines.joined(separator: " "))
     }

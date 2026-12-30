@@ -89,6 +89,18 @@ extension AppModel {
         return result
     }
 
+    /// `action` on `items` in its turn among the jobs, with nothing said of it: for work that
+    /// shows its own toast. `job` in `bulkStops` stops it.
+    func runQuietly(_ action: BulkAction, items: [BulkItem], job: UUID) async -> BulkResult {
+        let previous = bulkTail
+        let run = Task { () -> BulkResult in
+            await previous?.value
+            return await self.perform(job, action, items: items, undoing: nil, toast: job)
+        }
+        bulkTail = Task { _ = await run.value }
+        return await run.value
+    }
+
     private func perform(_ job: UUID, _ action: BulkAction, items: [BulkItem], undoing: BulkAction?, toast toastID: UUID) async -> BulkResult {
         var went: [BulkItem] = []
         var failed: [(item: BulkItem, reason: String)] = []
@@ -246,6 +258,8 @@ extension AppModel {
         guard let host else { return .failed }
         let items = bulkItems(ids)
         guard !items.isEmpty else { return .failed }
+        deletingForever += 1
+        defer { deletingForever -= 1 }
         removeEverywhere(Set(items.map(\.id)))
         var deleted: [BulkItem] = []
         var back: [BulkItem] = []

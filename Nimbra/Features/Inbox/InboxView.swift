@@ -47,11 +47,7 @@ struct InboxView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.top, 40)
                         }
-                        ThreadSections(threads: shown)
-                        if listing?.nextPage != nil, let key = app.inboxKey {
-                            ListEnd(key: key, rows: app.entries(in: key, threads: shown).count) { await app.loadMoreInbox() }
-                                .padding(.bottom, 24)
-                        }
+                        ThreadSections(threads: shown, more: app.inboxKey)
                     } else if listing?.isListed == true {
                         // Inbox zero fills the screen behind the bar and chips (below).
                         EmptyView()

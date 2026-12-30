@@ -88,6 +88,12 @@ struct RegularSplitView: View {
             }
             if previewThread.map({ !ids.contains($0) }) ?? true { previewThread = firstPreview }
         }
+        // The Inbox lists another inbox, or every account's lists are another Space's: a group
+        // left open in the one before goes.
+        .onChange(of: app.inboxKey) { _, key in navigation.leaveInboxGroup(for: key) }
+        .onChange(of: app.activeSpace) {
+            if navigation.listGroup?.key.isEveryAccount == true { navigation.listGroup = nil }
+        }
         // Back to the inbox from Gatekeeper, with no thread left open.
         .onChange(of: navigation.showsGatekeeper) { _, shows in
             if !shows, selection.wrappedValue == nil { previewThread = firstPreview }
@@ -236,7 +242,7 @@ struct RegularSplitView: View {
     private var listColumn: some View {
         ListColumn(
             list: list, selection: selection, pulled: $pulled, isSidebarHidden: !isSidebarDocked,
-            sidebarButton: sidebarButton, showsGatekeeper: $navigation.showsGatekeeper
+            sidebarButton: sidebarButton, showsGatekeeper: $navigation.showsGatekeeper, senderGroup: $navigation.listGroup
         )
     }
 

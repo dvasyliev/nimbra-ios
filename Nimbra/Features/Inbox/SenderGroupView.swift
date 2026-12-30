@@ -103,11 +103,14 @@ struct SenderGroupView: View {
         .selectsThreads(in: ref.key, sitsOnTabBar: selectThread == nil)
         .onAppear { app.openSenderGroup(ref) }
         .onChange(of: listed, initial: true) { _, listed in
-            app.groupRows[ref] = listed
+            // Refused, a deletion gives them back: the page stays theirs until then.
+            if !listed.isEmpty || app.deletingForever == 0 { app.groupRows[ref] = listed }
             if !listed.isEmpty { hasListed = true }
             leaveWhenEmpty(listed)
         }
         .onChange(of: isStalled) { leaveWhenEmpty(listed) }
+        // Not while a deletion may still ask for Google's full access, over this page.
+        .onChange(of: app.deletingForever) { leaveWhenEmpty(listed) }
         .onChange(of: app.preferences.groupBySender) { _, on in
             if !on { dismiss() }
         }
@@ -156,6 +159,7 @@ struct SenderGroupView: View {
     }
 
     private func leaveWhenEmpty(_ listed: [MailThread]) {
+        guard app.deletingForever == 0 else { return }
         if hasListed, listed.isEmpty, !app.hasOlderMail(ref) || isStalled { dismiss() }
     }
 }

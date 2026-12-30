@@ -115,6 +115,29 @@ nonisolated struct MailboxNavigation {
         }
     }
 
+    /// The group open over the list shown, where the thread is beside it.
+    var listGroup: SenderGroupRef? {
+        get {
+            switch list {
+            case .inbox: inboxGroup
+            case .listing: mailboxPath.lazy.compactMap { page in
+                if case .senderGroup(let ref) = page { ref } else { nil }
+            }.first
+            case .scheduled, .templates: nil
+            }
+        }
+        set {
+            guard newValue != listGroup else { return }
+            switch list {
+            case .inbox: inboxGroup = newValue
+            case .listing(let key):
+                let under: [MailboxPage] = mailboxPath.contains(.gatekeeper) ? [.gatekeeper] : []
+                mailboxPath = [.mailbox(key)] + under + (newValue.map { [.senderGroup($0)] } ?? []) + mailboxThreadPath.map(MailboxPage.thread)
+            case .scheduled, .templates: break
+            }
+        }
+    }
+
     var inboxThread: MailThread.ID? {
         get { inboxPath.last }
         set { inboxPath = newValue.map { [$0] } ?? [] }

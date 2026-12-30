@@ -99,14 +99,10 @@ struct InboxList: View {
                             .frame(maxWidth: .infinity)
                             .padding(.top, 40)
                     }
-                    ThreadSections(threads: shown)
+                    ThreadSections(threads: shown, more: app.inboxKey)
                         // The rows' highlight sits 8 pt in from the column's edges.
                         .padding(.horizontal, 8)
                         .environment(\.listInset, 8)
-                    if listing?.nextPage != nil, let key = app.inboxKey {
-                        ListEnd(key: key, rows: app.entries(in: key, threads: shown).count) { await app.loadMoreInbox() }
-                            .padding(.bottom, 24)
-                    }
                 } else if listing?.isUnavailable == true {
                     MessagesUnavailable { await app.refreshInbox() }
                 } else if listing?.isListed != true {

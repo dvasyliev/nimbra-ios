@@ -401,7 +401,7 @@ extension AppModel {
         }
         if outcome == .done { await loadCachedCounts(id.account) }
         guard let inverse = undoAction(action: action) else { return nil }
-        let removal = Removal(id: id, inverse: inverse, places: places, found: copies)
+        let removal = Removal(id: id, inverse: inverse, places: places, found: copies, wentOut: outcome == .done)
         let message = from == .trash ? String(localized: "Restored") : String(localized: "Moved to inbox")
         show(Toast(icon: .done, text: message)) { [weak self] in await self?.undo(removal) }
         return removal
@@ -416,6 +416,14 @@ extension AppModel {
         let places: [(key: ListingKey, index: Int, thread: MailThread)]
         /// The groups whose search had it.
         let found: [SenderGroupRef: MailThread]
+        /// The server took it, so the counts follow it; one that waits offline left them
+        /// as they were.
+        let wentOut: Bool
+
+        /// Whether it took an unread thread off the inbox's count.
+        var loweredInboxCount: Bool {
+            wentOut && places.contains { $0.key.mailbox.isInboxLike && $0.thread.isUnread }
+        }
     }
 
     /// Applies an action that takes the thread out, then offers Undo in a toast, as the
@@ -425,8 +433,8 @@ extension AppModel {
             listing.threads.firstIndex { $0.id == id }.map { (key: key, index: $0, thread: listing.threads[$0]) }
         }
         let found = foundCopies(of: id)
-        guard await act(id, action, removes: true) != nil, let inverse = undoAction(action: action) else { return nil }
-        let removal = Removal(id: id, inverse: inverse, places: places, found: found)
+        guard let outcome = await act(id, action, removes: true), let inverse = undoAction(action: action) else { return nil }
+        let removal = Removal(id: id, inverse: inverse, places: places, found: found, wentOut: outcome == .done)
         show(Toast(icon: .done, text: message)) { [weak self] in await self?.undo(removal) }
         return removal
     }
@@ -440,7 +448,16 @@ extension AppModel {
             listings[place.key]?.threads.insert(place.thread, at: min(place.index, threads.count))
         }
         giveBack(removal.found)
-        if await act(removal.id, removal.inverse) == nil { remove(removal.id) }
+        let account = removal.id.account
+        switch await act(removal.id, removal.inverse) {
+        case nil: remove(removal.id)
+        case .done:
+            await loadCachedCounts(account)
+            await updateBadge()
+        // Offline, the engine counts again only once it is made: until then, counted here.
+        case .queued:
+            if removal.loweredInboxCount { unread[account]?["INBOX", default: 0] += 1 }
+        }
         // It may have waited in Gatekeeper, not been listed.
         if removal.places.isEmpty { await checkWaitingMail() }
     }

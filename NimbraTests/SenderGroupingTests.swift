@@ -141,7 +141,7 @@ struct SenderGroupingTests {
 
     @Test func markingAllReadTakesGroupedConversationsToo() async {
         let (app, _) = await started()
-        await app.markAllRead()
+        await app.markAllRead(in: Self.inbox)
         #expect(members(app).allSatisfy { !$0.isUnread })
     }
 

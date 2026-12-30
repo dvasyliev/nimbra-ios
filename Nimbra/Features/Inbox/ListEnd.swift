@@ -22,6 +22,8 @@ struct ListEnd: View {
         /// How far the list has loaded, hidden mail too; nil when only rows count.
         let loaded: Int?
         let page: String?
+        /// Once the connection is back, it asks again.
+        let isOffline: Bool
     }
 
     @State private var asked: Place?
@@ -32,12 +34,18 @@ struct ListEnd: View {
         let goesOn = !app.preferences.groupBySender && listing.threads.count < AppModel.selectAllMost
         return Place(
             key: key, rows: rows, scrolls: scrolls,
-            loaded: goesOn ? listing.threads.count : nil, page: goesOn ? listing.nextPage : nil
+            loaded: goesOn ? listing.threads.count : nil, page: goesOn ? listing.nextPage : nil,
+            isOffline: app.isOffline
         )
     }
 
+    /// Nothing is on its way until the next scroll.
+    private var isResting: Bool { due.map { $0 == asked } ?? false }
+
     var body: some View {
         ProgressView()
+            .opacity(isResting ? 0 : 1)
+            .accessibilityHidden(isResting)
             .frame(maxWidth: .infinity)
             .onScrollVisibilityChange(threshold: 0.1) { visible in
                 isVisible = visible

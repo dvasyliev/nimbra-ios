@@ -20,6 +20,8 @@ extension AppModel {
     @discardableResult
     func deleteForever(_ id: MailThread.ID) async -> DeleteOutcome {
         guard let host else { return .failed }
+        deletingForever += 1
+        defer { deletingForever -= 1 }
         let before = (listings, opened, searchResults)
         let found = foundCopies(of: id)
         remove(id)

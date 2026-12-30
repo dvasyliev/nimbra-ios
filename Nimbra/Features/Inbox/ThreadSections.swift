@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// Threads under TODAY and EARLIER (with Starred first, the starred ones under STARRED above
+/// Threads under TODAY, YESTERDAY and so on (with Starred first, the starred ones under STARRED above
 /// them, under EVERYTHING ELSE), each row swiping as chosen in Settings (`ThreadSwipes`), one
 /// open at a time, with the Mac's row menu on a long press (`ThreadRowMenu`).
 struct ThreadSections: View {
     let threads: [MailThread]
+    /// The list whose next page comes in once its last row is reached.
+    var more: ListingKey?
     @Environment(AppModel.self) private var app
     /// How far in the rows sit from the column's edges: the headers keep to the bar's title.
     @Environment(\.listInset) private var listInset
@@ -34,13 +36,18 @@ struct ThreadSections: View {
         let layout = ThreadGroup.inbox(entries.map(\.thread), starredFirst: inboxType == .starredFirst)
         LazyVStack(alignment: .leading, spacing: 0) {
             if let starred = layout.starred {
-                heading("STARRED")
+                heading(Text("STARRED"))
                 rows(starred, groups: groups)
-                if !layout.groups.isEmpty { heading("EVERYTHING ELSE") }
+                if !layout.groups.isEmpty { heading(Text("EVERYTHING ELSE")) }
             }
             ForEach(layout.groups) { group in
-                heading(group.title)
+                heading(Text(verbatim: group.title))
                 rows(group.threads, groups: groups)
+            }
+            // In the lazy stack itself: in a plain one it would be on screen from the start.
+            if let more, app.listings[more]?.nextPage != nil {
+                ListEnd(key: more, rows: entries.count) { await app.loadMoreListing(more) }
+                    .padding(.vertical, 16)
             }
         }
         .padding(.bottom, 24)
@@ -61,8 +68,8 @@ struct ThreadSections: View {
         #endif
     }
 
-    private func heading(_ title: LocalizedStringResource) -> some View {
-        Text(title)
+    private func heading(_ title: Text) -> some View {
+        title
             .nimbraText(.overline)
             .foregroundStyle(Color.textFaint)
             .padding(.horizontal, 20 - listInset)

@@ -366,6 +366,8 @@ struct SenderGroupActionsTests {
         await app.confirmGroup(ask)
         let waiting = try #require(app.groupNeedsAccess)
         #expect(app.groupAccessAccount(waiting) == "g1")
+        // Over: an open group may close again once it is empty.
+        #expect(app.deletingForever == 0)
         #expect(listed(app, Self.trash) == ["s2", "a", "s1"])
         // The one refused call, and no other.
         #expect(calls(engine, "deleteThread") == ["deleteThread g1 s2"])
