@@ -21,6 +21,7 @@ extension AppModel {
     func deleteForever(_ id: MailThread.ID) async -> DeleteOutcome {
         guard let host else { return .failed }
         let before = (listings, opened, searchResults)
+        let found = foundCopies(of: id)
         remove(id)
         do throws(MailError) {
             try await host.call { try $0.deleteThread(accountId: id.account, threadId: id.thread) }
@@ -28,9 +29,13 @@ extension AppModel {
             // Gone from the server already: deleted all the same.
         } catch .needsFullAccess {
             (listings, opened, searchResults) = before
+            giveBack(found)
+            forgetLeft(id)
             return .needsFullAccess
         } catch {
             (listings, opened, searchResults) = before
+            giveBack(found)
+            forgetLeft(id)
             handle(error, account: id.account, report: true)
             return .failed
         }

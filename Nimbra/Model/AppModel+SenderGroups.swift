@@ -232,6 +232,23 @@ extension AppModel {
         return from
     }
 
+    /// `id` as each group's search has it, for `giveBack`.
+    func foundCopies(of id: MailThread.ID) -> [SenderGroupRef: MailThread] {
+        groupSearches.compactMapValues { $0.found.first { $0.id == id } }
+    }
+
+    /// Back in the groups that found it, as it was. Only the conversation: a search may
+    /// have gone on meanwhile, and one forgotten since stays so.
+    func giveBack(_ copies: [SenderGroupRef: MailThread]) {
+        for (ref, thread) in copies {
+            if let index = groupSearches[ref]?.found.firstIndex(where: { $0.id == thread.id }) {
+                groupSearches[ref]?.found[index] = thread
+            } else {
+                groupSearches[ref]?.found.append(thread)
+            }
+        }
+    }
+
     func forgetSenderGroups() {
         groupSearches = [:]
         groupRows = [:]
