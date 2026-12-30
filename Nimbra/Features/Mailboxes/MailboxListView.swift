@@ -127,10 +127,8 @@ struct MailboxListView: View {
                         }
                     }
                     if listing?.nextPage != nil {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
+                        ListEnd(key: key, rows: entries.count) { await app.loadMoreListing(key) }
                             .padding(.vertical, 16)
-                            .task { await app.loadMoreListing(key) }
                     }
                 }
                 .padding(.horizontal, listInset)
@@ -155,6 +153,7 @@ struct MailboxListView: View {
                     .transition(.opacity)
             }
         }
+        .wakesListEnd()
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
         .pullToRefresh(pulled: inboxZeroPull ?? $pulled) {
             let before = Set(app.listings[key]?.threads.map(\.id) ?? [])
