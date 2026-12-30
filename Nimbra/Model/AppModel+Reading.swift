@@ -207,7 +207,7 @@ extension AppModel {
     /// Whether every list a thread is in is a Trash or a Spam: for messages that do not say
     /// where they are (kept before they did, or a shared mailbox's, whose folders are its own).
     private func isListedOnlyInBins(_ id: MailThread.ID) -> Bool {
-        let keys = listings.filter { $0.value.threads.contains { $0.id == id } }.map(\.key)
+        let keys = shownIn(id)
         return !keys.isEmpty && keys.allSatisfy { key in
             if case .label(let label) = key.mailbox {
                 let role = sharedFolder(label, in: id.account)?.role
@@ -338,9 +338,7 @@ extension AppModel {
     /// Whether the thread is listed in an inbox (its account's, a split category, or every
     /// account's).
     func isListedInInbox(_ id: MailThread.ID) -> Bool {
-        listings.contains { key, listing in
-            key.mailbox.isInboxLike && listing.threads.contains { $0.id == id }
-        }
+        shownIn(id).contains { $0.mailbox.isInboxLike }
     }
 
     /// Which messages a thread shows where it is open: in Trash only those in Trash, in Spam
@@ -356,7 +354,7 @@ extension AppModel {
     /// The mailbox a thread is listed in, other than an inbox, Starred or a split
     /// category: where Move to Inbox applies. Nil when it is in an inbox.
     func outsideInbox(_ id: MailThread.ID) -> Mailbox? {
-        let keys = listings.filter { $0.value.threads.contains { $0.id == id } }.map(\.key.mailbox)
+        let keys = shownIn(id).map(\.mailbox)
         guard !keys.contains(where: \.isInboxLike) else { return nil }
         return keys.first { $0 != .starred && $0 != .important }
     }
@@ -383,7 +381,8 @@ extension AppModel {
         // Back in the inbox: no longer kept out of it, only out of where it now left.
         forgetLeft(id)
         for place in places { listings[place.key]?.threads.removeAll { $0.id == id } }
-        noteLeft(id, from: places.map(\.key))
+        let found = leaveFound([id]) { $0.mailbox == leaves }
+        noteLeft(id, from: places.map(\.key) + (found[id] ?? []))
         let outcome = await engine(for: id.account, report: true) {
             try $0.moveToInbox(accountId: id.account, threadId: id.thread, from: from)
         }

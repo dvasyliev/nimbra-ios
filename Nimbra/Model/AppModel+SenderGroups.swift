@@ -25,6 +25,13 @@ extension AppModel {
         groupSearches.filter { $0.key.key == key }.flatMap(\.value.found)
     }
 
+    /// The lists `id` is shown in: those that loaded it, and those whose open group found it.
+    func shownIn(_ id: MailThread.ID) -> Set<ListingKey> {
+        var keys = Set(listings.filter { $0.value.threads.contains { $0.id == id } }.keys)
+        for (ref, search) in groupSearches where search.found.contains(where: { $0.id == id }) { keys.insert(ref.key) }
+        return keys
+    }
+
     /// The groups of `threads`, as `key` lists them. The engine is asked once per change,
     /// not on each redraw.
     func senderGroups(in key: ListingKey, threads: [MailThread]) -> [SenderThreads] {

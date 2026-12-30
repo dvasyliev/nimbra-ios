@@ -1,0 +1,106 @@
+import Foundation
+import NimbraCore
+import Testing
+@testable import Nimbra
+
+/// What is done to an older conversation of an open group: one only the group's search
+/// found, that the list itself has not loaded.
+@MainActor
+struct SenderGroupOlderTests {
+    private static let shop = "news@shop.example.com"
+    private static let older = Nimbra.MailThread.ID(account: "g1", thread: "o1")
+    private static let travel = MailLabel(id: "L1", name: "Travel", index: 0, color: nil)
+    private static let refusal = NimbraError.Failed(message: "No.")
+
+    /// A list of two conversations from a shop around one from a friend, with the shop's
+    /// group open and "o1" and "o2" found in it.
+    private func opened(_ mailbox: NimbraCore.Mailbox = .inbox) async -> (AppModel, FakeEngine, SenderGroupRef) {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let key = ListingKey(account: "g1", mailbox: mailbox)
+        let rows = [row("s2", at: 40), Fixture.row("a", at: 30, from: "ben@example.com"), row("s1", at: 20)]
+        let found = [row("o1", at: 10), row("o2", at: 5)]
+        engine.state.withLock { state in
+            state.cached[key] = rows
+            state.fresh[key] = ThreadPage(threads: rows, nextPage: "2")
+            state.senderPages["g1 first"] = ThreadPage(threads: found, nextPage: nil)
+            state.preferences.groupBySender = true
+        }
+        let app = Fixture.app(engine)
+        await app.start()
+        await app.show(key)
+        let ref = SenderGroupRef(key: key, sender: Self.shop)
+        app.openSenderGroup(ref)
+        await app.loadOlderMail(ref)
+        #expect(members(app, ref) == ["s2", "s1", "o1", "o2"])
+        return (app, engine, ref)
+    }
+
+    private func row(_ id: String, at seconds: Int64) -> NimbraCore.ThreadRow {
+        Fixture.row(id, at: seconds, from: Self.shop)
+    }
+
+    private func members(_ app: AppModel, _ ref: SenderGroupRef) -> [String] {
+        app.members(of: Self.shop, in: ref.key, previous: []).map(\.id.thread)
+    }
+
+    private func undo(_ app: AppModel) async throws {
+        await app.run(try #require(app.toast?.action))
+    }
+
+    // MARK: Where it is
+
+    @Test func movedFromTheInboxsGroupItLeavesTheInbox() async {
+        let (app, engine, ref) = await opened()
+        await app.move(Self.older, to: Self.travel)
+        #expect(engine.calls.contains("moveToLabel o1 L1 inbox"))
+        #expect(members(app, ref) == ["s2", "s1", "o2"])
+    }
+
+    /// As the sheet does with what is picked, an older one first.
+    @Test func aBulkMoveLedByItLeavesTheInbox() async {
+        let (app, engine, ref) = await opened()
+        let picked = ["o1", "s1"].map { Nimbra.MailThread.ID(account: "g1", thread: $0) }
+        await app.runBulk(.move(Self.travel, leavesInbox: app.source(of: picked[0]).isInboxLike), on: picked)
+        #expect(engine.calls.contains("applyMany o1,s1 done"))
+        #expect(members(app, ref) == ["s2", "o2"])
+    }
+
+    @Test func blockingItsSenderTakesItFromTheInbox() async {
+        let (app, engine, _) = await opened()
+        await app.blockSender(of: Self.older)
+        #expect(engine.calls.contains("block \(Self.shop) o1 inbox"))
+    }
+
+    @Test(arguments: [
+        (NimbraCore.Mailbox.trash, NimbraCore.MessageBin.trash, "Restored"), (.spam, .spam, "Moved to inbox"),
+    ])
+    func inABinItIsShownAndRestoredAsWhatIsThere(mailbox: NimbraCore.Mailbox, bin: NimbraCore.MessageBin, says: String) async {
+        let (app, engine, ref) = await opened(mailbox)
+        #expect(app.outsideInbox(Self.older) == mailbox)
+        #expect(app.bin(openedIn: Self.older) == bin)
+        #expect(!app.canReportSpam(Self.older))
+        let removal = await app.moveToInbox(Self.older)
+        #expect(engine.calls.contains("moveToInbox o1 \(mailbox)"))
+        #expect(removal?.inverse == (mailbox == .trash ? .trash : .spam))
+        #expect(app.toast?.text == says)
+        #expect(members(app, ref) == ["s2", "s1", "o2"])
+    }
+
+    @Test func aReplyToItMarksItDone() async {
+        let (app, engine, ref) = await opened()
+        app.preferences.doneAfterAnswer = true
+        let composer = Composer(kind: .new, from: "g1")
+        composer.answers = Self.older
+        await app.doneAfterAnswer(composer)
+        #expect(engine.calls.contains("apply o1 done"))
+        #expect(members(app, ref) == ["s2", "s1", "o2"])
+    }
+
+    @Test func inASharedMailboxsFolderItIsTheSharedMailboxs() async {
+        let (app, _, _) = await opened(.label(id: "s-spam"))
+        app.sharedFolders["g1"] = SharedFolder.all(in: [
+            NimbraCore.Label(id: "s-spam", name: "Junk", shared: SharedPlace(group: "g", name: "support@example.com", role: .spam)),
+        ])
+        #expect(app.isInSharedMailbox(Self.older))
+    }
+}

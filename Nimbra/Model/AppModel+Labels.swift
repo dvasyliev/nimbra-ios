@@ -129,9 +129,9 @@ extension AppModel {
     }
 
     /// The mailbox a thread is shown from, as the engine wants it for a move: an inbox when
-    /// one lists it or it waits in Gatekeeper, else the first listing that has it, else All Mail.
+    /// one shows it or it waits in Gatekeeper, else the first list that does, else All Mail.
     func source(of id: MailThread.ID) -> Mailbox {
-        let holding = listings.filter { $0.value.threads.contains { $0.id == id } }.map(\.key)
+        let holding = shownIn(id)
         if holding.contains(where: { $0.mailbox.isInboxLike }) || isWaiting(id) { return .inbox }
         return holding.first(where: { $0.account == id.account })?.mailbox ?? .allMail
     }
@@ -142,6 +142,8 @@ extension AppModel {
         for key in listings.keys where (key.account == id.account || key.isEveryAccount) && key.mailbox.isInboxLike {
             listings[key]?.threads.removeAll { $0.id == id }
         }
+        let found = leaveFound([id]) { $0.mailbox.isInboxLike }
+        noteLeft(id, from: found[id] ?? [])
         guard isWaiting(id) else { return }
         waitingRevision += 1
         waitingMail.removeAll { $0.id == id }
