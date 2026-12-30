@@ -378,17 +378,19 @@ extension AppModel {
             return (key: key, index: index, thread: listing.threads[index])
         }
         let before = listings
+        let copies = foundCopies(of: id).filter { $0.key.key.mailbox == leaves }
         // Back in the inbox: no longer kept out of it, only out of where it now left.
         forgetLeft(id)
         for place in places { listings[place.key]?.threads.removeAll { $0.id == id } }
-        let found = leaveFound([id]) { $0.mailbox == leaves }
-        noteLeft(id, from: places.map(\.key) + (found[id] ?? []))
+        _ = leaveFound([id]) { $0.mailbox == leaves }
+        noteLeft(id, from: places.map(\.key) + copies.keys.map(\.key))
         let outcome = await engine(for: id.account, report: true) {
             try $0.moveToInbox(accountId: id.account, threadId: id.thread, from: from)
         }
         switch outcome {
         case nil:
             listings = before
+            giveBack(copies)
             forgetLeft(id)
             return nil
         case .done: reached(id.account)
@@ -397,7 +399,7 @@ extension AppModel {
         }
         if outcome == .done { await loadCachedCounts(id.account) }
         guard let inverse = undoAction(action: action) else { return nil }
-        let removal = Removal(id: id, inverse: inverse, places: places)
+        let removal = Removal(id: id, inverse: inverse, places: places, found: copies)
         let message = from == .trash ? String(localized: "Restored") : String(localized: "Moved to inbox")
         show(Toast(icon: .done, text: message)) { [weak self] in await self?.undo(removal) }
         return removal
@@ -410,6 +412,8 @@ extension AppModel {
         let inverse: ThreadAction
         /// Where it was listed, to show it there again at once.
         let places: [(key: ListingKey, index: Int, thread: MailThread)]
+        /// The groups whose search had it.
+        let found: [SenderGroupRef: MailThread]
     }
 
     /// Applies an action that takes the thread out, then offers Undo in a toast, as the
@@ -418,8 +422,9 @@ extension AppModel {
         let places = listings.compactMap { key, listing in
             listing.threads.firstIndex { $0.id == id }.map { (key: key, index: $0, thread: listing.threads[$0]) }
         }
+        let found = foundCopies(of: id)
         guard await act(id, action, removes: true) != nil, let inverse = undoAction(action: action) else { return nil }
-        let removal = Removal(id: id, inverse: inverse, places: places)
+        let removal = Removal(id: id, inverse: inverse, places: places, found: found)
         show(Toast(icon: .done, text: message)) { [weak self] in await self?.undo(removal) }
         return removal
     }
@@ -432,6 +437,7 @@ extension AppModel {
             let threads = listings[place.key]?.threads ?? []
             listings[place.key]?.threads.insert(place.thread, at: min(place.index, threads.count))
         }
+        giveBack(removal.found)
         if await act(removal.id, removal.inverse) == nil { remove(removal.id) }
         // It may have waited in Gatekeeper, not been listed.
         if removal.places.isEmpty { await checkWaitingMail() }

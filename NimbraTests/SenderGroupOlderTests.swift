@@ -8,8 +8,8 @@ import Testing
 @MainActor
 struct SenderGroupOlderTests {
     private static let shop = "news@shop.example.com"
-    private static let older = Nimbra.MailThread.ID(account: "g1", thread: "o1")
-    private static let travel = MailLabel(id: "L1", name: "Travel", index: 0, color: nil)
+    private nonisolated static let older = Nimbra.MailThread.ID(account: "g1", thread: "o1")
+    private nonisolated static let travel = MailLabel(id: "L1", name: "Travel", index: 0, color: nil)
     private static let refusal = NimbraError.Failed(message: "No.")
 
     /// A list of two conversations from a shop around one from a friend, with the shop's
@@ -102,5 +102,84 @@ struct SenderGroupOlderTests {
             NimbraCore.Label(id: "s-spam", name: "Junk", shared: SharedPlace(group: "g", name: "support@example.com", role: .spam)),
         ])
         #expect(app.isInSharedMailbox(Self.older))
+    }
+
+    // MARK: Given back
+
+    /// An action, the engine's call that is refused, and the mailbox its group is in.
+    struct Refused: Sendable, CustomTestStringConvertible {
+        let method: String
+        var mailbox = NimbraCore.Mailbox.inbox
+        let act: @MainActor @Sendable (AppModel) async -> Void
+        var testDescription: String { "\(method) \(mailbox)" }
+    }
+
+    private nonisolated static let refused: [Refused] = [
+        Refused(method: "moveToLabel") { await $0.move(older, to: travel) },
+        Refused(method: "relabel") { await $0.toggleLabel(travel, on: older) },
+        Refused(method: "relabel", mailbox: .label(id: "L1")) { app in
+            app.update(older) { $0.labels = ["Travel"] }
+            await app.toggleLabel(travel, on: older)
+        },
+        Refused(method: "snooze") { await $0.snooze(older, until: .distantFuture) },
+        Refused(method: "blockSender") { await $0.blockSender(of: older) },
+        Refused(method: "deleteThread", mailbox: .trash) { await $0.deleteForever(older) },
+        Refused(method: "moveToInbox", mailbox: .trash) { await $0.moveToInbox(older) },
+    ]
+
+    @Test(arguments: refused) func aRefusedActionGivesItBackAsItWas(_ refused: Refused) async throws {
+        let (app, engine, ref) = await opened(refused.mailbox)
+        let labels = refused.mailbox == .label(id: "L1") ? ["Travel"] : []
+        // Meanwhile the search went on.
+        app.groupSearches[ref]?.isLoading = true
+        engine.fail(refused.method, with: Self.refusal)
+        await refused.act(app)
+        #expect(engine.state.withLock { $0.failures.isEmpty })
+        #expect(members(app, ref) == ["s2", "s1", "o1", "o2"])
+        #expect(app.thread(Self.older)?.labels == labels)
+        #expect(app.groupSearches[ref]?.isLoading == true)
+        #expect(!app.left.contains { $0.id == Self.older })
+    }
+
+    @Test func unlabelledItLeavesTheLabelsGroup() async {
+        let (app, _, ref) = await opened(.label(id: "L1"))
+        app.update(Self.older) { $0.labels = ["Travel"] }
+        await app.toggleLabel(Self.travel, on: Self.older)
+        #expect(members(app, ref) == ["s2", "s1", "o2"])
+    }
+
+    /// What takes it out, with Undo, and the mailbox its group is in.
+    struct Undone: Sendable, CustomTestStringConvertible {
+        let testDescription: String
+        var mailbox = NimbraCore.Mailbox.inbox
+        let act: @MainActor @Sendable (AppModel) async -> Void
+    }
+
+    private nonisolated static let undone: [Undone] = [
+        Undone(testDescription: "done") { await $0.markDoneFromThread(older) },
+        Undone(testDescription: "trash") { await $0.trash(older) },
+        Undone(testDescription: "spam") { await $0.reportSpam(older) },
+        Undone(testDescription: "snooze") { await $0.snooze(older, until: .distantFuture) },
+        Undone(testDescription: "restore", mailbox: .trash) { await $0.moveToInbox(older) },
+    ]
+
+    @Test(arguments: undone) func undoGivesItBackToItsGroup(_ undone: Undone) async throws {
+        let (app, _, ref) = await opened(undone.mailbox)
+        await undone.act(app)
+        #expect(members(app, ref) == ["s2", "s1", "o2"])
+        app.groupSearches[ref]?.isLoading = true
+        try await undo(app)
+        #expect(members(app, ref) == ["s2", "s1", "o1", "o2"])
+        #expect(app.groupSearches[ref]?.isLoading == true)
+    }
+
+    /// Its group was closed and forgotten since: nothing is searched for again.
+    @Test func undoAfterItsGroupIsForgottenOpensNoSearch() async throws {
+        let (app, _, ref) = await opened()
+        await app.markDoneFromThread(Self.older)
+        app.closeSenderGroup(in: ref.key)
+        app.forgetFoundMail(ref.key)
+        try await undo(app)
+        #expect(app.groupSearches[ref] == nil)
     }
 }

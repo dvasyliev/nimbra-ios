@@ -49,8 +49,7 @@ extension AppModel {
     @discardableResult
     func act(_ id: MailThread.ID, _ action: ThreadAction, removes: Bool = false, change: (inout MailThread) -> Void = { _ in }) async -> ActionOutcome? {
         let before = (listings, opened, searchResults, waitingMail)
-        // Only the thread's own copy: a group's search may go on meanwhile.
-        let found = groupSearches.compactMapValues { $0.found.first { $0.id == id } }
+        let found = foundCopies(of: id)
         if removes { remove(id) } else { update(id, change) }
         let outcome = await engine(for: id.account, report: true) {
             try $0.apply(accountId: id.account, threadId: id.thread, action: action)
@@ -58,13 +57,7 @@ extension AppModel {
         switch outcome {
         case nil:
             (listings, opened, searchResults, waitingMail) = before
-            for (ref, thread) in found {
-                if let index = groupSearches[ref]?.found.firstIndex(where: { $0.id == id }) {
-                    groupSearches[ref]?.found[index] = thread
-                } else {
-                    groupSearches[ref]?.found.append(thread)
-                }
-            }
+            giveBack(found)
             if removes { forgetLeft(id) }
         case .done: reached(id.account)
         // Offline: it waits on the device and is made once the server can be reached.

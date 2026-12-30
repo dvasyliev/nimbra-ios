@@ -93,14 +93,24 @@ extension AppModel {
     func toggleLabel(_ label: MailLabel, on id: MailThread.ID) async {
         let has = labelIDs(of: id).contains(label.id)
         let before = (listings, opened, searchResults)
+        let found = foundCopies(of: id)
+        let list = ListingKey(account: id.account, mailbox: .label(id: label.id))
         update(id) { thread in
             if has { thread.labels.removeAll { $0 == label.name } } else { thread.labels.append(label.name) }
         }
-        if has { listings[ListingKey(account: id.account, mailbox: .label(id: label.id))]?.threads.removeAll { $0.id == id } }
+        if has {
+            listings[list]?.threads.removeAll { $0.id == id }
+            _ = leaveFound([id]) { $0 == list }
+        }
         let done: Void? = await engine(for: id.account, report: true) {
             try $0.relabel(accountId: id.account, threadId: id.thread, add: has ? [] : [label.id], remove: has ? [label.id] : [])
         }
-        if done == nil { (listings, opened, searchResults) = before } else { reached(id.account) }
+        guard done != nil else {
+            (listings, opened, searchResults) = before
+            giveBack(found)
+            return
+        }
+        reached(id.account)
     }
 
     /// Move to a label: the label added and, from an inbox (the account's, a Split Inbox
@@ -110,6 +120,7 @@ extension AppModel {
         // MARK: Gatekeeper: moved, it waits no more.
         let waiting = waitingMail.first { $0.id == id }
         let before = (listings, opened, searchResults)
+        let found = foundCopies(of: id)
         update(id) { thread in
             if !thread.labels.contains(label.name) { thread.labels.append(label.name) }
         }
@@ -119,6 +130,8 @@ extension AppModel {
         }
         guard done != nil else {
             (listings, opened, searchResults) = before
+            giveBack(found)
+            forgetLeft(id)
             await waitsAgain(waiting)
             return
         }
