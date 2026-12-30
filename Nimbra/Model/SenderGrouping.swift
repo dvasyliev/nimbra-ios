@@ -26,6 +26,14 @@ nonisolated enum ListEntry: Equatable, Identifiable, Sendable {
     }
 
     var id: MailThread.ID { thread.id }
+
+    /// All the row stands for: two or more in a group.
+    var threads: [MailThread] {
+        switch self {
+        case .thread(let thread): [thread]
+        case .group(_, let threads): threads
+        }
+    }
 }
 
 /// `loaded` (newest first) with each group's conversations in one row, where its newest

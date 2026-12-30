@@ -68,13 +68,7 @@ struct ListColumn: View {
     // MARK: Bar
 
     /// The list's key, where it is selected in.
-    private var key: ListingKey? {
-        switch list {
-        case .inbox: app.inboxKey
-        case .listing(let key): key
-        case .scheduled, .templates: nil
-        }
-    }
+    private var key: ListingKey? { app.listingKey(list) }
 
     /// The Scheduled list and the templates have nothing to select or mark as read.
     private var hasMore: Bool {

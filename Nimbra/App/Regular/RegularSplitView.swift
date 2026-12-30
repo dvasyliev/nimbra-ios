@@ -77,7 +77,7 @@ struct RegularSplitView: View {
         .onChange(of: app.threads(in: list).map(\.id), initial: true) { previous, ids in
             // A reader carried from another layout can arrive before its list has loaded.
             // A thread that leaves a loaded list, on the other hand, gives way to the next.
-            if let thread = navigation.readerThread, !ids.contains(thread), !app.isLoading(list),
+            if let thread = navigation.readerThread, !app.isShown(thread, in: list), !app.isLoading(list),
                previous.contains(thread) || app.thread(thread) == nil {
                 navigation.readerThread = nil
             }

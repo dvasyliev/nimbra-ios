@@ -117,6 +117,8 @@ extension AppModel {
         guard let summary = thread(id), host != nil else { return }
         unreadable.remove(id)
         unreadableReasons[id] = nil
+        // An open group's older one stays, also once the group is closed and forgotten.
+        if opened[id] == nil, !foundCopies(of: id).isEmpty { opened[id] = summary }
         // One already read stays as it is: a message's own is not kept, so offline it is
         // still here.
         if id.isMessage, opened[id]?.messages.isEmpty == false { return }
