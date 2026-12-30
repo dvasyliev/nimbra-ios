@@ -176,6 +176,20 @@ struct SenderGroupActionsTests {
         #expect(calls(engine, "loadMore").count <= 3)
     }
 
+    /// Conversations in groups count too: they were loaded all the same.
+    @Test(.timeLimit(.minutes(1))) func selectAllStopsOnceAsManyAreLoadedAsItMayPick() async {
+        let (app, engine) = await started(next: "2")
+        let many = (0..<Int64(AppModel.selectAllMost)).map { row("m\($0)", at: 15) }
+        engine.state.withLock { state in
+            state.morePages["2"] = ThreadPage(threads: many, nextPage: "3")
+            state.morePages["3"] = self.page(["o1"])
+        }
+        app.beginSelecting(in: Self.inbox)
+        await app.selectAll()
+        #expect(ids(app.selectedThreads) == ["a"])
+        #expect(calls(engine, "loadMore") == ["loadMore 2"])
+    }
+
     @Test(.timeLimit(.minutes(1))) func selectAllStopsWhenTheNextPageFails() async {
         let (app, engine) = await selectingPastAFoldedPage(third: ThreadPage(threads: [], nextPage: nil))
         engine.fail("loadMore", with: .Offline, times: 10)
