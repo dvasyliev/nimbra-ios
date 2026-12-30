@@ -2,7 +2,9 @@ import SwiftUI
 
 /// The foot of a list with more to load: the next page comes while it is on screen, one
 /// after another as long as they bring rows. A page whose conversations all go into groups
-/// brings none: the one after it waits for a scroll (`wakesListEnd`).
+/// brings none: the one after it waits for a scroll (`wakesListEnd`). Without groups one that
+/// brings none is mail the Unread filter hides: the list goes on past it, though not through
+/// the whole mailbox (`selectAllMost`).
 struct ListEnd: View {
     let key: ListingKey
     /// The rows above it.
@@ -17,6 +19,9 @@ struct ListEnd: View {
         let key: ListingKey
         let rows: Int
         let scrolls: Int
+        /// How far the list has loaded, hidden mail too; nil when only rows count.
+        let loaded: Int?
+        let page: String?
     }
 
     @State private var asked: Place?
@@ -24,7 +29,11 @@ struct ListEnd: View {
     /// Where the next page is due; nil out of sight, or with one on its way.
     private var due: Place? {
         guard isVisible, let listing = app.listings[key], !listing.isLoadingMore, !listing.isRefreshing else { return nil }
-        return Place(key: key, rows: rows, scrolls: scrolls)
+        let goesOn = !app.preferences.groupBySender && listing.threads.count < AppModel.selectAllMost
+        return Place(
+            key: key, rows: rows, scrolls: scrolls,
+            loaded: goesOn ? listing.threads.count : nil, page: goesOn ? listing.nextPage : nil
+        )
     }
 
     var body: some View {

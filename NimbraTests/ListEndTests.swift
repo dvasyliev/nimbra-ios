@@ -77,6 +77,45 @@ struct ListEndTests {
         }
     }
 
+    /// The Inbox without groups under the Unread filter, scrolled to its end: page 0 unread,
+    /// then pages of `size` read ones up to page `unread`.
+    private func unreadScrolledToTheEnd(size: Int, unread: Int?) async throws -> (FakeEngine, UIWindow) {
+        let (app, engine, key) = await started(.inbox, senders: nil)
+        engine.state.withLock { state in
+            func rows(_ page: Int, _ count: Int, unread: Bool) -> [NimbraCore.ThreadRow] {
+                (0..<count).map { Fixture.row("\(page)-\($0)", unread: unread, at: Int64(100_000 - page * 1000 - $0)) }
+            }
+            state.cached[key] = rows(0, 50, unread: true)
+            state.fresh[key]?.threads = rows(0, 50, unread: true)
+            for page in 1..<20 { state.morePages["\(page)"]?.threads = rows(page, size, unread: page == unread) }
+        }
+        app.preferences.groupBySender = false
+        await app.refresh(key)
+        app.inboxFilter = .unread
+        let window = try shown(InboxList(showsChips: false, showsInboxZero: false, pulled: .constant(0)).environment(app))
+        try await settle()
+        for _ in 0..<5 where pagesAsked(engine) == 0 {
+            try scrollToEnd(window)
+            try await settle()
+        }
+        for _ in 0..<3 { try await settle() }
+        return (engine, window)
+    }
+
+    /// Pages of read mail add no row: the list goes on by itself to the page that does.
+    @Test func withoutGroupsAPageTheFilterHidesIsNotTheLast() async throws {
+        let (engine, window) = try await unreadScrolledToTheEnd(size: 50, unread: 4)
+        defer { window.isHidden = true }
+        #expect(pagesAsked(engine) == 4)
+    }
+
+    /// With nothing unread further down, not all of the mailbox: one page past the 2000 loaded.
+    @Test func pagesTheFilterHidesDoNotLoadTheWholeMailbox() async throws {
+        let (engine, window) = try await unreadScrolledToTheEnd(size: 500, unread: nil)
+        defer { window.isHidden = true }
+        #expect(pagesAsked(engine) == 5)
+    }
+
     @Test func aPageThatAllGoesIntoGroupsIsTheLastUntilAScroll() async throws {
         let (app, engine, key) = await started(.trash, senders: 25)
         let window = try shown(NavigationStack { MailboxListView(key: key) }.environment(app))

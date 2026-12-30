@@ -257,6 +257,33 @@ struct SenderGroupingTests {
         #expect(members(app).count == 2)
     }
 
+    /// Read to its end under the Unread filter, it may still have older read mail.
+    @Test func whatUnreadFoundSaysNothingAboutAll() async {
+        let (app, _) = await started(next: "2")
+        app.inboxFilter = .unread
+        await open(app)
+        #expect(!app.hasOlderMail(Self.ref))
+        app.closeSenderGroup(in: Self.inbox)
+        app.inboxFilter = .all
+        #expect(app.hasOlderMail(Self.ref))
+    }
+
+    /// Under the Unread filter an older one goes once read, as the list's own do.
+    @Test func theLastOneOfAnUnreadGroupGoesOnceRead() async {
+        let (app, engine) = await started(next: "2")
+        engine.state.withLock { $0.senderPages["g1 first"] = self.older(["o1"]) }
+        app.inboxFilter = .unread
+        await open(app)
+        for id in ["s2", "s1", "o1"] { app.update(.init(account: "g1", thread: id)) { $0.isUnread = true } }
+        var listed = members(app)
+        #expect(listed.map(\.id.thread) == ["s2", "s1", "o1"])
+        for id in ["s2", "s1", "o1"] {
+            app.update(.init(account: "g1", thread: id)) { $0.isUnread = false }
+            listed = members(app, listed)
+        }
+        #expect(listed.isEmpty)
+    }
+
     @Test func aFoundConversationCanBePutAwayAndBroughtBack() async {
         let (app, engine) = await started(next: "2")
         engine.state.withLock { $0.senderPages["g1 first"] = self.older(["o1"]) }

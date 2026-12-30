@@ -43,9 +43,14 @@ struct RegularSplitView: View {
     }
 
     /// The list's first thread. None over Gatekeeper: a mail nobody tapped would open, and be
-    /// marked read, as each sender is answered.
+    /// marked read, as each sender is answered. Nor one in a group, whose row is not listed.
     private var firstPreview: MailThread.ID? {
-        navigation.showsGatekeeper ? nil : app.threads(in: list).first?.id
+        guard !navigation.showsGatekeeper else { return nil }
+        let threads = app.threads(in: list)
+        guard let key = app.listingKey(list) else { return threads.first?.id }
+        return app.entries(in: key, threads: threads).lazy.compactMap { entry in
+            if case .thread(let thread) = entry { thread.id } else { nil }
+        }.first
     }
 
     /// Fullscreen only while there is a thread to show. The list is available even

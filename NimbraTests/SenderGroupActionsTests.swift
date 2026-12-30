@@ -190,6 +190,22 @@ struct SenderGroupActionsTests {
         #expect(calls(engine, "loadMore") == ["loadMore 2"])
     }
 
+    /// The same under the Unread filter, for the read mail it hides.
+    @Test(.timeLimit(.minutes(1))) func selectAllUnderUnreadStopsOnceAsManyAreLoadedAsItMayPick() async {
+        let (app, engine) = await started(next: "2")
+        engine.state.withLock { state in
+            for page in 2..<8 {
+                let read = (0..<500).map { Fixture.row("\(page)-\($0)", at: 15, from: "ben@example.com") }
+                state.morePages["\(page)"] = ThreadPage(threads: read, nextPage: "\(page + 1)")
+            }
+        }
+        app.preferences.groupBySender = false
+        app.inboxFilter = .unread
+        app.beginSelecting(in: Self.inbox)
+        await app.selectAll()
+        #expect(calls(engine, "loadMore").count == 4)
+    }
+
     @Test(.timeLimit(.minutes(1))) func selectAllStopsWhenTheNextPageFails() async {
         let (app, engine) = await selectingPastAFoldedPage(third: ThreadPage(threads: [], nextPage: nil))
         engine.fail("loadMore", with: .Offline, times: 10)

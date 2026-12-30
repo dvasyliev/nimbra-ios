@@ -91,7 +91,7 @@ final class AppModel {
     var groupAsk: GroupAsk?
     var groupNeedsAccess: GroupAsk?
     var groupLabelling: LabelRequest?
-    @ObservationIgnored var groupLabellingKey: ListingKey?
+    @ObservationIgnored var groupLabellingRef: SenderGroupRef?
     var openGroup: SenderGroupRef?
     @ObservationIgnored var groupCache: [ListingKey: (input: GroupInput, groups: [SenderThreads])] = [:]
     /// How each account's inbox is divided, as last read (`AppModel+Categories`).

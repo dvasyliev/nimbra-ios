@@ -77,8 +77,8 @@ private struct SenderGroupAlerts: ViewModifier {
 
     private var labelling: Binding<LabelRequest?> {
         Binding(
-            get: { app.groupLabelling.flatMap { app.groupLabellingKey == key ? $0 : nil } },
-            set: { if app.groupLabellingKey == key { app.groupLabelling = $0 } }
+            get: { app.groupLabelling.flatMap { app.groupLabellingRef?.key == key ? $0 : nil } },
+            set: { if app.groupLabellingRef?.key == key { app.groupLabelling = $0 } }
         )
     }
 }

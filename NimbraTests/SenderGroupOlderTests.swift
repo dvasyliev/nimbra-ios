@@ -196,6 +196,17 @@ struct SenderGroupOlderTests {
         #expect(engine.calls.contains("applyMany s2,s1,o1,o2 done"))
     }
 
+    @Test func aRefreshMeanwhileTakesNoneFromWhatIsMoved() async throws {
+        let (app, engine, ref) = await opened()
+        app.closeSenderGroup(in: ref.key)
+        app.moveGroup(ref, app.members(of: Self.shop, in: ref.key, previous: []))
+        let request = try #require(app.groupLabelling)
+        await app.refresh(ref.key)
+        // As the sheet does once a label is tapped.
+        await app.runBulk(.move(Self.travel, leavesInbox: true), on: request.threads)
+        #expect(engine.calls.contains { $0.hasPrefix("relabelMany s2,s1,o1,o2 ") })
+    }
+
     // MARK: Beside the list (wide layouts)
 
     private func id(_ thread: String) -> Nimbra.MailThread.ID { .init(account: "g1", thread: thread) }

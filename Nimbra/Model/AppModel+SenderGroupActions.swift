@@ -44,7 +44,7 @@ extension AppModel {
     }
 
     func moveGroup(_ ref: SenderGroupRef, _ threads: [MailThread]) {
-        groupLabellingKey = ref.key
+        groupLabellingRef = ref
         groupLabelling = LabelRequest(threads: threads.map(\.id), mode: .move)
     }
 
