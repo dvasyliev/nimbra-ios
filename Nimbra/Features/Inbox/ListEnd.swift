@@ -13,7 +13,7 @@ struct ListEnd: View {
     @State private var isVisible = false
 
     /// What a page is asked for at: once each.
-    private struct Place: Equatable {
+    private struct Place: Hashable {
         let key: ListingKey
         let rows: Int
         let scrolls: Int
@@ -34,15 +34,25 @@ struct ListEnd: View {
                 isVisible = visible
                 if !visible { asked = nil }
             }
-            .task(id: due) {
-                guard let due, due != asked else { return }
-                // The rows a page brought push this out of sight first.
-                try? await Task.sleep(for: .milliseconds(100))
-                guard !Task.isCancelled else { return }
-                asked = due
-                // Its own task: `due` goes as soon as the page is on its way.
-                Task { await load() }
+            // A view of its own for each place: `task(id:)` here misses a change when `due`
+            // changes twice in a frame, and then the same place later is no change to it.
+            .background {
+                if let due {
+                    Color.clear
+                        .task { await ask(at: due) }
+                        .id(due)
+                }
             }
+    }
+
+    private func ask(at due: Place) async {
+        guard due != asked else { return }
+        // The rows a page brought push this out of sight first.
+        try? await Task.sleep(for: .milliseconds(100))
+        guard !Task.isCancelled else { return }
+        asked = due
+        // Its own task: `due` goes as soon as the page is on its way.
+        Task { await load() }
     }
 }
 

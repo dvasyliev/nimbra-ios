@@ -66,7 +66,8 @@ struct ListEndTests {
         try await settle()
         #expect(pagesAsked(engine) == 0)
         var before = 0
-        for _ in 0..<3 {
+        // Ten ends: a change missed as one leaves the screen shows only at some of them.
+        for _ in 0..<10 {
             for _ in 0..<5 where pagesAsked(engine) == before {
                 try scrollToEnd(window)
                 try await settle()
