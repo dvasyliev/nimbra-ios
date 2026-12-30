@@ -23,6 +23,8 @@ nonisolated final class FakeEngine: MailEngine {
         var refreshGate: DispatchSemaphore?
         /// Holds `senderThreads` until signalled.
         var senderGate: DispatchSemaphore?
+        /// Holds `apply` until signalled.
+        var applyGate: DispatchSemaphore?
         /// Holds a count response after it was read, so the listing can overlap a newer request.
         var countsGate: DispatchSemaphore?
         var refreshStarted: AsyncStream<String>.Continuation?
@@ -31,6 +33,8 @@ nonisolated final class FakeEngine: MailEngine {
         var everyGate: DispatchSemaphore?
         var everyStarted: AsyncStream<Mailbox>.Continuation?
         var more: [ListingKey: ThreadPage] = [:]
+        /// What `loadMore` answers for one page token, over `more`.
+        var morePages: [String: ThreadPage] = [:]
         var counts: [String: [LabelCount]] = [:]
         var discovery: Discovery = .unknown
         /// What `discoverJmap` finds: nil, no JMAP server.
@@ -581,7 +585,7 @@ nonisolated final class FakeEngine: MailEngine {
 
     func loadMore(accountId: String, mailbox: Mailbox, page: String) throws -> ThreadPage {
         try record("loadMore \(page)", "loadMore")
-        return state.withLock { $0.more[ListingKey(account: accountId, mailbox: mailbox)] ?? ThreadPage(threads: [], nextPage: nil) }
+        return state.withLock { $0.morePages[page] ?? $0.more[ListingKey(account: accountId, mailbox: mailbox)] ?? ThreadPage(threads: [], nextPage: nil) }
     }
 
     func attachmentFlags(accountId: String, mailbox: Mailbox, threadIds: [String], newestMs: Int64) throws -> [Bool?] {
@@ -665,6 +669,7 @@ nonisolated final class FakeEngine: MailEngine {
     // MARK: Actions
 
     func apply(accountId: String, threadId: String, action: ThreadAction) throws -> ActionOutcome {
+        state.withLock { $0.applyGate }?.wait()
         try record("apply \(threadId) \(action)", "apply")
         return state.withLock { $0.outcome }
     }

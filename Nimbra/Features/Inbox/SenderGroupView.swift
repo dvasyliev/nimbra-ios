@@ -13,7 +13,6 @@ struct SenderGroupView: View {
     /// The Inbox's header row, where there is one: Back and the title show in it, not in
     /// the bar.
     @Environment(InboxHeader.self) private var header: InboxHeader?
-    @State private var members: [MailThread] = []
     @State private var openRow: String?
     @State private var snoozing: MailThread.ID?
     @State private var labelling: LabelRequest?
@@ -24,7 +23,7 @@ struct SenderGroupView: View {
     @State private var endShows = false
 
     var body: some View {
-        let listed = app.members(of: ref.sender, in: ref.key, previous: members)
+        let listed = app.members(of: ref.sender, in: ref.key, previous: app.groupRows[ref] ?? [])
         let more = app.hasOlderMail(ref)
         let name = app.groupPerson(ref.sender, in: listed).name
         let count = listed.count.formatted() + (more ? "+" : "")
@@ -104,7 +103,7 @@ struct SenderGroupView: View {
         .selectsThreads(in: ref.key, sitsOnTabBar: selectThread == nil)
         .onAppear { app.openSenderGroup(ref) }
         .onChange(of: listed, initial: true) { _, listed in
-            members = listed
+            app.groupRows[ref] = listed
             if !listed.isEmpty { hasListed = true }
             leaveWhenEmpty(listed)
         }

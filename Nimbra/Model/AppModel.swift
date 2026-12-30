@@ -84,6 +84,9 @@ final class AppModel {
     /// Group mail by sender (`AppModel+SenderGroups`): what open groups found, those whose
     /// sender has nothing older, the group on screen and what its menu asks.
     var groupSearches: [SenderGroupRef: SenderGroupSearch] = [:]
+    /// The conversations each open group last listed: the one left of a group stays listed
+    /// and can be selected.
+    var groupRows: [SenderGroupRef: [MailThread]] = [:]
     var wholeGroups: Set<SenderGroupRef> = []
     var groupAsk: GroupAsk?
     var groupNeedsAccess: GroupAsk?

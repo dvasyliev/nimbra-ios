@@ -18,7 +18,7 @@ extension AppModel {
     /// The threads a list shows, in its order: the Inbox's as its filter lets through.
     func selectableThreads(in key: ListingKey) -> [MailThread] {
         if let sender = selection?.sender, selection?.key == key {
-            return members(of: sender, in: key, previous: [])
+            return members(of: sender, in: key, previous: groupRows[SenderGroupRef(key: key, sender: sender)] ?? [])
         }
         // A group's row is not picked, nor what is in it.
         return entries(in: key, threads: shownThreads(in: key)).compactMap { entry in
@@ -102,14 +102,17 @@ extension AppModel {
                 if groupSearches[ref]?.ask.map(\.next) == asked { break }
             }
         } else {
+            var asked = Set([listings[key]?.nextPage].compactMap(\.self))
             while picked < Self.selectAllMost, listings[key]?.nextPage != nil {
+                let loaded = listings[key]?.threads.count ?? 0
                 await loadMoreListing(key)
                 // Changed meanwhile: what the person did since wins.
                 guard selection?.key == key, selection?.ids.count == picked else { return }
-                let before = picked
                 picked = pickAll(in: key)
-                // Nothing more came (offline, or the page failed): stop rather than ask again.
-                if picked == before { break }
+                // No mail and no new page (offline, or it failed): stop rather than ask again.
+                // A page may add no row to pick, all of it in groups.
+                let isNewPage = listings[key]?.nextPage.map { asked.insert($0).inserted } ?? false
+                if listings[key]?.threads.count ?? 0 <= loaded, !isNewPage { break }
             }
         }
         if picked >= Self.selectAllMost {

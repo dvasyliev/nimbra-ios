@@ -227,6 +227,7 @@ extension AppModel {
 
     func forgetSenderGroups() {
         groupSearches = [:]
+        groupRows = [:]
         wholeGroups = []
         groupCache = [:]
         openGroup = nil

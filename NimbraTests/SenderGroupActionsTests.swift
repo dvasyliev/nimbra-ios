@@ -124,6 +124,155 @@ struct SenderGroupActionsTests {
         #expect(app.groupSearches[Self.ref]?.isLoading == false)
     }
 
+    // MARK: One conversation left
+
+    @Test func theOneLeftInAnOpenGroupCanBeSelected() async {
+        let (app, engine) = await started()
+        app.openSenderGroup(Self.ref)
+        let shown = members(app)
+        // As the open group does with what it lists.
+        app.groupRows[Self.ref] = shown
+        await app.markDone(.init(account: "g1", thread: "s2"))
+        let left = app.members(of: Self.shop, in: Self.inbox, previous: shown)
+        #expect(ids(left) == ["s1"])
+        app.groupRows[Self.ref] = left
+        app.beginSelecting(in: Self.inbox, with: left.first?.id, sender: Self.shop)
+        #expect(ids(app.selectedThreads) == ["s1"])
+        app.deselectAll()
+        await app.selectAll()
+        #expect(ids(app.selectedThreads) == ["s1"])
+        #expect(app.isAllSelected)
+        await app.actOnSelection(.apply(.markRead))
+        #expect(calls(engine, "applyMany") == ["applyMany s1 markRead"])
+    }
+
+    // MARK: Select all in the grouped list
+
+    /// The Inbox's page "2" holds only the shop's conversations, which its group takes.
+    private func selectingPastAFoldedPage(third: ThreadPage) async -> (AppModel, FakeEngine) {
+        let (app, engine) = await started(next: "2")
+        engine.state.withLock { state in
+            state.morePages["2"] = ThreadPage(threads: [self.row("s0", at: 15)], nextPage: "3")
+            state.morePages["3"] = third
+        }
+        app.beginSelecting(in: Self.inbox)
+        return (app, engine)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func selectAllGoesOnPastAPageThatFoldsIntoAGroup() async {
+        let friend = Fixture.row("b", at: 5, from: "eve@example.com")
+        let (app, engine) = await selectingPastAFoldedPage(third: ThreadPage(threads: [friend], nextPage: nil))
+        await app.selectAll()
+        #expect(ids(app.selectedThreads) == ["a", "b"])
+        #expect(calls(engine, "loadMore") == ["loadMore 2", "loadMore 3"])
+    }
+
+    /// The same page again and again brings nothing: no more asking.
+    @Test(.timeLimit(.minutes(1))) func selectAllStopsAtAPageThatBringsNothingNew() async {
+        let again = ThreadPage(threads: [row("s0", at: 15)], nextPage: "2")
+        let (app, engine) = await selectingPastAFoldedPage(third: again)
+        await app.selectAll()
+        #expect(ids(app.selectedThreads) == ["a"])
+        #expect(calls(engine, "loadMore").count <= 3)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func selectAllStopsWhenTheNextPageFails() async {
+        let (app, engine) = await selectingPastAFoldedPage(third: ThreadPage(threads: [], nextPage: nil))
+        engine.fail("loadMore", with: .Offline, times: 10)
+        await app.selectAll()
+        #expect(ids(app.selectedThreads) == ["a"])
+        #expect(calls(engine, "loadMore") == ["loadMore 2"])
+    }
+
+    // MARK: A refused action while older mail arrives
+
+    /// The open group with "o1" found, and `action` refused only after the next page,
+    /// which brings "o2", has arrived.
+    private func refusedWhileAPageArrives(
+        _ app: AppModel, _ engine: FakeEngine, action: @escaping @MainActor () async -> Void,
+        shown: @MainActor () -> Bool
+    ) async {
+        let page = DispatchSemaphore(value: 0)
+        let apply = DispatchSemaphore(value: 0)
+        engine.state.withLock { state in
+            state.senderPages["g1 p2"] = self.page(["o2"], next: "p3")
+            state.senderGate = page
+            state.applyGate = apply
+        }
+        engine.fail("apply", with: .Failed(message: "No."))
+        let loading = Task { await app.loadOlderMail(Self.ref) }
+        while app.groupSearches[Self.ref]?.isLoading != true { await Task.yield() }
+        let acting = Task { await action() }
+        while !shown() { await Task.yield() }
+        page.signal()
+        await loading.value
+        apply.signal()
+        await acting.value
+    }
+
+    private func startedWithMoreOlder() async -> (AppModel, FakeEngine) {
+        let (app, engine) = await started(next: "2")
+        engine.state.withLock { $0.senderPages["g1 first"] = self.page(["o1"], next: "p2") }
+        app.openSenderGroup(Self.ref)
+        await app.loadOlderMail(Self.ref)
+        return (app, engine)
+    }
+
+    private func found(_ app: AppModel) -> [Nimbra.MailThread] {
+        app.groupSearches[Self.ref]?.found ?? []
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aRefusedDoneKeepsThePageThatArrivedMeanwhile() async {
+        let (app, engine) = await startedWithMoreOlder()
+        let id = Nimbra.MailThread.ID(account: "g1", thread: "o1")
+        await refusedWhileAPageArrives(app, engine) {
+            await app.markDone(id)
+        } shown: {
+            !found(app).contains { $0.id == id }
+        }
+        #expect(app.groupSearches[Self.ref]?.isLoading == false)
+        #expect(Set(ids(found(app))) == ["o1", "o2"])
+        #expect(app.groupSearches[Self.ref]?.ask.map(\.next) == ["p3"])
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aRefusedStarKeepsThePageThatArrivedMeanwhile() async {
+        let (app, engine) = await startedWithMoreOlder()
+        let id = Nimbra.MailThread.ID(account: "g1", thread: "o1")
+        await refusedWhileAPageArrives(app, engine) {
+            await app.toggleStar(id)
+        } shown: {
+            found(app).contains { $0.id == id && $0.isStarred }
+        }
+        #expect(app.groupSearches[Self.ref]?.isLoading == false)
+        #expect(Set(ids(found(app))) == ["o1", "o2"])
+        #expect(found(app).allSatisfy { !$0.isStarred })
+        #expect(app.groupSearches[Self.ref]?.ask.map(\.next) == ["p3"])
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aRefusedBulkDoneKeepsThePageThatArrivedMeanwhile() async {
+        let (app, engine) = await startedWithMoreOlder()
+        let id = Nimbra.MailThread.ID(account: "g1", thread: "o1")
+        let page = DispatchSemaphore(value: 0)
+        engine.state.withLock { state in
+            state.senderPages["g1 p2"] = self.page(["o2"], next: "p3")
+            state.senderGate = page
+        }
+        engine.fail("applyMany", with: .Failed(message: "No."))
+        let loading = Task { await app.loadOlderMail(Self.ref) }
+        while app.groupSearches[Self.ref]?.isLoading != true { await Task.yield() }
+        let many = DispatchSemaphore(value: 0)
+        engine.state.withLock { $0.manyGate = many }
+        let acting = Task { await app.runBulk(.apply(.done), on: [id]) }
+        while found(app).contains(where: { $0.id == id }) { await Task.yield() }
+        page.signal()
+        await loading.value
+        many.signal()
+        await acting.value
+        #expect(app.groupSearches[Self.ref]?.isLoading == false)
+        #expect(Set(ids(found(app))) == ["o1", "o2"])
+        #expect(app.groupSearches[Self.ref]?.ask.map(\.next) == ["p3"])
+    }
+
     // MARK: The group's menu
 
     /// The open group of the Inbox with one older conversation found.
