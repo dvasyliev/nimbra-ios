@@ -182,4 +182,51 @@ struct SenderGroupOlderTests {
         try await undo(app)
         #expect(app.groupSearches[ref] == nil)
     }
+
+    // MARK: Beside the list (wide layouts)
+
+    private func id(_ thread: String) -> Nimbra.MailThread.ID { .init(account: "g1", thread: thread) }
+
+    @Test func inAnOpenGroupTheNeighboursAreTheGroupsOlderOnesToo() async {
+        let (app, _, _) = await opened()
+        #expect(app.neighbours(of: id("s1"), in: .inbox) == (id("s2"), id("o1")))
+        #expect(app.neighbours(of: id("o1"), in: .inbox) == (id("s1"), id("o2")))
+        #expect(app.neighbours(of: id("o2"), in: .inbox) == (id("o1"), nil))
+        // One that is not the group's keeps the list's.
+        #expect(app.neighbours(of: id("a"), in: .inbox) == (nil, nil))
+    }
+
+    @Test func inTheGroupedListTheNeighboursHaveARowOfTheirOwn() async throws {
+        let (app, engine, ref) = await opened()
+        app.closeSenderGroup(in: ref.key)
+        let rows = [
+            Fixture.row("c", at: 50, from: "eve@example.com"), row("s2", at: 40),
+            Fixture.row("a", at: 30, from: "ben@example.com"), row("s1", at: 20),
+            Fixture.row("b", at: 10, from: "dan@example.com"),
+        ]
+        engine.state.withLock { $0.fresh[ref.key] = ThreadPage(threads: rows, nextPage: nil) }
+        await app.refresh(ref.key)
+        #expect(app.neighbours(of: id("a"), in: .inbox) == (id("c"), id("b")))
+        // One in a group goes on from where its group stands.
+        #expect(app.neighbours(of: id("s1"), in: .inbox) == (id("c"), id("a")))
+        app.preferences.groupBySender = false
+        #expect(app.neighbours(of: id("a"), in: .inbox) == (id("s2"), id("s1")))
+    }
+
+    @Test func anOlderOneIsShownInItsListUntilItLeaves() async {
+        let (app, _, _) = await opened()
+        #expect(app.isShown(Self.older, in: .inbox))
+        await app.markDone(Self.older)
+        #expect(!app.isShown(Self.older, in: .inbox))
+    }
+
+    /// Offline, so its messages are not here yet: it stays all the same.
+    @Test func anOpenOlderOneStaysWhenItsGroupIsClosedAndForgotten() async {
+        let (app, engine, ref) = await opened()
+        engine.fail("readThread", with: .Failed(message: "No."), times: 10)
+        await app.loadMessages(Self.older)
+        app.closeSenderGroup(in: ref.key)
+        app.forgetFoundMail(ref.key)
+        #expect(app.thread(Self.older) != nil)
+    }
 }
