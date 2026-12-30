@@ -103,11 +103,9 @@ struct InboxList: View {
                         // The rows' highlight sits 8 pt in from the column's edges.
                         .padding(.horizontal, 8)
                         .environment(\.listInset, 8)
-                    if listing?.nextPage != nil {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
+                    if listing?.nextPage != nil, let key = app.inboxKey {
+                        ListEnd(key: key, rows: app.entries(in: key, threads: shown).count) { await app.loadMoreInbox() }
                             .padding(.bottom, 24)
-                            .task { await app.loadMoreInbox() }
                     }
                 } else if listing?.isUnavailable == true {
                     MessagesUnavailable { await app.refreshInbox() }
@@ -122,6 +120,7 @@ struct InboxList: View {
             // An empty stack must still offer a full-width surface for the pull.
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .wakesListEnd()
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
         .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }
         .scrollEdgeEffectStyle(.soft, for: .top)

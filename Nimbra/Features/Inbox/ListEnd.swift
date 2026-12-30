@@ -1,0 +1,71 @@
+import SwiftUI
+
+/// The foot of a list with more to load: the next page comes while it is on screen, one
+/// after another as long as they bring rows. A page whose conversations all go into groups
+/// brings none: the one after it waits for a scroll (`wakesListEnd`).
+struct ListEnd: View {
+    let key: ListingKey
+    /// The rows above it.
+    let rows: Int
+    let load: () async -> Void
+    @Environment(AppModel.self) private var app
+    @Environment(\.listScrolls) private var scrolls
+    @State private var isVisible = false
+
+    /// What a page is asked for at: once each.
+    private struct Place: Equatable {
+        let key: ListingKey
+        let rows: Int
+        let scrolls: Int
+    }
+
+    @State private var asked: Place?
+
+    /// Where the next page is due; nil out of sight, or with one on its way.
+    private var due: Place? {
+        guard isVisible, let listing = app.listings[key], !listing.isLoadingMore, !listing.isRefreshing else { return nil }
+        return Place(key: key, rows: rows, scrolls: scrolls)
+    }
+
+    var body: some View {
+        ProgressView()
+            .frame(maxWidth: .infinity)
+            .onScrollVisibilityChange(threshold: 0.1) { visible in
+                isVisible = visible
+                if !visible { asked = nil }
+            }
+            .task(id: due) {
+                guard let due, due != asked else { return }
+                // The rows a page brought push this out of sight first.
+                try? await Task.sleep(for: .milliseconds(100))
+                guard !Task.isCancelled else { return }
+                asked = due
+                // Its own task: `due` goes as soon as the page is on its way.
+                Task { await load() }
+            }
+    }
+}
+
+extension View {
+    /// On the list's scroll view: a scroll at its end asks for one more page (`ListEnd`).
+    func wakesListEnd() -> some View {
+        modifier(ListEndWaking())
+    }
+}
+
+private struct ListEndWaking: ViewModifier {
+    @State private var scrolls = 0
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.listScrolls, scrolls)
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting || phase == .animating { scrolls += 1 }
+            }
+    }
+}
+
+extension EnvironmentValues {
+    /// How many times the list was scrolled.
+    @Entry var listScrolls = 0
+}

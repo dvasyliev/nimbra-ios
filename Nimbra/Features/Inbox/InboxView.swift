@@ -48,11 +48,9 @@ struct InboxView: View {
                                 .padding(.top, 40)
                         }
                         ThreadSections(threads: shown)
-                        if listing?.nextPage != nil {
-                            ProgressView()
-                                .frame(maxWidth: .infinity)
+                        if listing?.nextPage != nil, let key = app.inboxKey {
+                            ListEnd(key: key, rows: app.entries(in: key, threads: shown).count) { await app.loadMoreInbox() }
                                 .padding(.bottom, 24)
-                                .task { await app.loadMoreInbox() }
                         }
                     } else if listing?.isListed == true {
                         // Inbox zero fills the screen behind the bar and chips (below).
@@ -75,6 +73,7 @@ struct InboxView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollPosition($scroll)
+            .wakesListEnd()
             // MARK: Selection: the actions' bar where the tab bar was.
             .selectsThreads(in: app.inboxKey, sitsOnTabBar: true)
             .animation(.smooth(duration: 0.3), value: threads.isEmpty)
