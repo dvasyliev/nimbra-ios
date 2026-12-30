@@ -43,6 +43,9 @@ struct DuoSplitView: View {
             navigation.inboxThread = notified.id
             app.notifiedThread = nil
         }
+        // The Inbox lists another inbox: a group left open in the one before goes, also while
+        // Mailboxes is shown.
+        .onChange(of: app.inboxKey) { _, key in navigation.leaveInboxGroup(for: key) }
         // Done, trashed or snoozed: the thread has left the inbox. Bring the list
         // and its Undo toast back if the thread was on its own.
         .onChange(of: navigation.inboxThread.flatMap { app.thread($0) } == nil) { _, isGone in
@@ -171,7 +174,7 @@ struct DuoSplitView: View {
         case .inbox:
             // The bare Inbox zero has no account or chips; an empty category keeps its
             // chips, to go back to the others.
-            DuoInboxColumn(selection: $navigation.inboxThread, showsChips: true, sky: sky.at(.zero), pulled: $pulled, headerWidth: headerWidth, showsGatekeeper: $navigation.showsInboxGatekeeper)
+            DuoInboxColumn(selection: $navigation.inboxThread, showsChips: true, sky: sky.at(.zero), pulled: $pulled, headerWidth: headerWidth, showsGatekeeper: $navigation.showsInboxGatekeeper, inboxGroup: $navigation.inboxGroup)
                 .environment(\.inboxZeroIsBare, true)
         case .mailboxes:
             // A mailbox opens beside them, not over them.
@@ -325,14 +328,28 @@ private struct DuoInboxColumn<Sky: View>: View {
     var headerWidth: CGFloat?
     /// Gatekeeper is open over the list; nil where its threads have no reader beside them.
     var showsGatekeeper: Binding<Bool>?
+    /// The sender group open over the list; nil beside Mailboxes, where the column keeps its own.
+    var inboxGroup: Binding<SenderGroupRef?>?
     /// The header row over the stack, as on the iPhone.
     @State private var header = InboxHeader(reservesSpace: true)
-    /// The open sender group over the list, for the header row's Back to pop.
-    @State private var path: [MailboxNavigation.MailboxPage] = []
+    @State private var ownGroup: SenderGroupRef?
     @Environment(AppModel.self) private var app
 
+    private var group: Binding<SenderGroupRef?> { inboxGroup ?? $ownGroup }
+
+    /// The open group as the stack's page.
+    private var path: Binding<[MailboxNavigation.MailboxPage]> {
+        Binding {
+            group.wrappedValue.map { [.senderGroup($0)] } ?? []
+        } set: { pages in
+            group.wrappedValue = pages.lazy.compactMap { page in
+                if case .senderGroup(let ref) = page { ref } else { nil }
+            }.first
+        }
+    }
+
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: path) {
             InboxList(showsChips: showsChips, showsInboxZero: false, chipsWidth: headerWidth, pulled: $pulled)
                 // The whole column, also when the list has nothing to show.
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -371,7 +388,7 @@ private struct DuoInboxColumn<Sky: View>: View {
                 .transition(.opacity)
         } else {
             InboxHeaderRow(header: header) {
-                if path.isEmpty { showsGatekeeper?.wrappedValue = false } else { path.removeLast() }
+                if group.wrappedValue == nil { showsGatekeeper?.wrappedValue = false } else { group.wrappedValue = nil }
             } listLeading: {
                 InboxToolbar.Account()
             } listTitle: {

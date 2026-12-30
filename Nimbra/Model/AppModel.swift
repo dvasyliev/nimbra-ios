@@ -92,6 +92,8 @@ final class AppModel {
     var groupNeedsAccess: GroupAsk?
     var groupLabelling: LabelRequest?
     @ObservationIgnored var groupLabellingRef: SenderGroupRef?
+    /// The group whose Delete forever waits for Google's sign-in, its question gone.
+    @ObservationIgnored var groupSigningIn: SenderGroupRef?
     var openGroup: SenderGroupRef?
     @ObservationIgnored var groupCache: [ListingKey: (input: GroupInput, groups: [SenderThreads])] = [:]
     /// How each account's inbox is divided, as last read (`AppModel+Categories`).

@@ -130,12 +130,27 @@ extension AppModel {
         if selection?.sender != nil { selection = nil }
     }
 
-    /// A mail check of `key`: what closed groups found goes, except what a question names
-    /// or the Move to sheet is up for.
+    /// A mail check of `key`: what closed groups found goes, except what a question names,
+    /// Google's sign-in is up for or the Move to sheet is up for.
     func forgetFoundMail(_ key: ListingKey) {
-        let kept = [openGroup, groupAsk?.ref, groupNeedsAccess?.ref, groupLabelling == nil ? nil : groupLabellingRef]
+        let kept = [openGroup, groupAsk?.ref, groupNeedsAccess?.ref, groupSigningIn, groupLabelling == nil ? nil : groupLabellingRef]
         for ref in groupSearches.keys where ref.key == key && !kept.contains(ref) { groupSearches[ref] = nil }
         wholeGroups = wholeGroups.filter { $0.key != key || $0 == openGroup }
+    }
+
+    /// Accounts added: every account's groups ask them for older mail too, also those read to
+    /// their end.
+    func askForOlderMail(ofAdded added: Set<Account.ID>) {
+        guard !added.isEmpty else { return }
+        wholeGroups = wholeGroups.filter { !$0.key.isEveryAccount }
+        for (ref, search) in groupSearches where ref.key.isEveryAccount {
+            let asked = Set(search.ask.map(\.account))
+            let more = accounts(with: ref.key.mailbox).filter { added.contains($0) && !asked.contains($0) }
+            guard !more.isEmpty else { continue }
+            groupSearches[ref]?.ask += more.map { SenderGroupSearch.Page(account: $0) }
+            // A page under way goes on to the next by itself.
+            if !search.isLoading { groupSearches[ref]?.step += 1 }
+        }
     }
 
     /// Scrolled to the end again: resting and offline accounts are asked anew.

@@ -378,6 +378,36 @@ struct SenderGroupActionsTests {
         #expect(listed(app, Self.trash) == ["a"])
     }
 
+    /// Asked from the list's menu, the group closed: a mail check during Google's sign-in.
+    @Test(.timeLimit(.minutes(1))) func aMailCheckDuringTheSignInLeavesNoOlderConversationOut() async throws {
+        let (app, engine) = await started()
+        engine.state.withLock { state in
+            state.fresh[Self.trash]?.nextPage = "2"
+            state.senderPages["g1 first"] = self.page(["o1"])
+        }
+        await app.show(Self.trash)
+        app.openSenderGroup(Self.trashed)
+        await app.loadOlderMail(Self.trashed)
+        app.closeSenderGroup(in: Self.trash)
+        app.askGroup(.deleteForever, Self.trashed, members(app, Self.trashed))
+        let ask = try #require(app.groupAsk)
+        #expect(ids(members(app, Self.trashed)) == ["s2", "s1", "o1"])
+        app.groupAsk = nil
+        engine.fail("deleteThread", with: .NeedsFullAccess)
+        await app.confirmGroup(ask)
+        let waiting = try #require(app.groupNeedsAccess)
+        // Continue tapped: the question goes as Google's page comes up.
+        app.groupNeedsAccess = nil
+        await app.allowGroupDelete(waiting) { _, _ in
+            await app.refresh(Self.trash)
+            return URL(string: "com.googleusercontent.apps.1234-abc:/oauth2redirect?code=c&state=s")
+        }
+        #expect(calls(engine, "deleteThread").dropFirst() == ["deleteThread g1 s2", "deleteThread g1 s1", "deleteThread g1 o1"])
+        // Over, a mail check forgets what the group found, as any closed group's.
+        await app.refresh(Self.trash)
+        #expect(app.groupSearches[Self.trashed] == nil)
+    }
+
     @Test func fullAccessIsAskedForTheGmailAccountOfWhatIsLeft() async {
         let (app, _) = await started()
         app.allAccounts.append(Account(Fixture.imap))

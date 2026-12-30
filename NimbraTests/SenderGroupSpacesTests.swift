@@ -99,6 +99,83 @@ struct SenderGroupSpacesTests {
         #expect(app.groupSearches.values.allSatisfy { !$0.found.contains { $0.id.account == "i1" } })
     }
 
+    /// Refused for want of Google's full access only once another Space is shown, or the
+    /// Space has other accounts: the question is not theirs.
+    @Test(.timeLimit(.minutes(1)), arguments: [true, false]) func fullAccessIsNotAskedForInAnotherSpace(switched: Bool) async throws {
+        let (app, engine) = await started()
+        let key = ListingKey.every(.trash)
+        let ref = SenderGroupRef(key: key, sender: Self.shop)
+        let gate = DispatchSemaphore(value: 0)
+        engine.state.withLock { state in
+            state.every[.trash] = [row("t2", in: "g1", at: 60), row("t1", in: "g1", at: 50)]
+            state.deleteGate = gate
+        }
+        await app.showEvery(.trash)
+        app.askGroup(.deleteForever, ref, app.members(of: Self.shop, in: key, previous: []))
+        let ask = try #require(app.groupAsk)
+        #expect(ask.ids.count == 2)
+        app.groupAsk = nil
+        engine.fail("deleteThread", with: .NeedsFullAccess)
+        let deleting = Task { await app.confirmGroup(ask) }
+        while app.listings[key]?.threads.isEmpty != true { await Task.yield() }
+        if switched { await app.switchSpace(work(app)) } else { await app.setAccountSpace("i1", to: work(app)) }
+        gate.signal()
+        await deleting.value
+        #expect(engine.calls.contains("deleteThread g1 t2"))
+        #expect(app.groupNeedsAccess == nil)
+    }
+
+    /// An account's page of All inboxes, full: the shop's newest among others' mail, with
+    /// more to load.
+    private func fullPage(_ account: String) -> [NimbraCore.ThreadRow] {
+        [row("new", in: account, at: 1000)] + (1..<Int(AppModel.allInboxesPage)).map { index in
+            var row = Fixture.row("\(account)-\(index)", at: 900 - Int64(index), from: "p\(index)@example.com")
+            row.accountId = account
+            return row
+        }
+    }
+
+    /// The Inbox of every account on screen, without Spaces, its group open and read to its end.
+    private func openInEveryInbox(_ app: AppModel, _ engine: FakeEngine) async throws -> (Pages, UIWindow) {
+        let rows = app.accounts.flatMap { fullPage($0.id) }
+        engine.state.withLock { state in
+            state.allInboxes = rows
+            for account in ["g1", "i1", "o1"] { state.fresh[ListingKey(account: account, mailbox: .inbox)]?.nextPage = "2" }
+        }
+        app.inboxMergesAccounts = true
+        await app.showInbox()
+        let pages = Pages()
+        let window = try shown(Inbox(pages: pages).environment(app))
+        try await settle()
+        pages.path = [.senderGroup(Self.ref)]
+        try await settle()
+        return (pages, window)
+    }
+
+    private func addAccount(_ app: AppModel, _ engine: FakeEngine) async throws {
+        let rows = fullPage("added")
+        engine.state.withLock { state in
+            state.allInboxes += rows
+            state.senderPages["added first"] = ThreadPage(threads: [row("old", in: "added", at: 5)], nextPage: nil)
+        }
+        let server = MailServer(host: "mail.example.com", port: 993, security: .tls)
+        try await app.addImapAccount(email: "new@example.com", servers: MailServers(username: "new", imap: server, smtp: server), password: "secret")
+        #expect(app.accounts.map(\.id).contains("added"))
+    }
+
+    /// Without Spaces, the group on screen: an account added has older mail to look for too.
+    @Test func anAccountAddedIsAskedForOlderMailInTheOpenGroup() async throws {
+        let (app, engine) = await started(spaces: false)
+        let (pages, window) = try await openInEveryInbox(app, engine)
+        defer { window.isHidden = true }
+        #expect(engine.calls.contains("senderThreads o1 first"))
+        #expect(!app.hasOlderMail(Self.ref))
+        try await addAccount(app, engine)
+        try await settle()
+        #expect(pages.path == [.senderGroup(Self.ref)])
+        #expect(members(app).contains { $0.id == .init(account: "added", thread: "old") })
+    }
+
     // MARK: An account's Inbox
 
     /// A tapped notification shows another Space while the group is asked about.
@@ -149,6 +226,7 @@ struct SenderGroupSpacesTests {
             state.cached[key] = rows
             state.fresh[key] = ThreadPage(threads: rows, nextPage: nil)
             state.preferences.groupBySender = true
+            state.categories["g1"] = FakeEngine.categories(.categories)
         }
         let app = Fixture.app(engine)
         await app.start()
@@ -171,6 +249,75 @@ struct SenderGroupSpacesTests {
         try await settle()
         #expect(app.inboxKey == ListingKey(account: "o1", mailbox: .inbox))
         #expect(pages.path.isEmpty)
+    }
+
+    @MainActor @Observable final class Navigation {
+        var value = MailboxNavigation()
+    }
+
+    private struct Tabs: View {
+        @Bindable var navigation: Navigation
+        var body: some View { MainTabView(navigation: $navigation.value) }
+    }
+
+    /// The Inbox tab left with a group open, another Space looked at, and back to the first:
+    /// the list, not the group.
+    @Test func anOpenGroupIsNotThereOnTheWayBackToItsSpace() async throws {
+        let (app, _, narrow, _) = try await inbox()
+        narrow.isHidden = true
+        let home = app.activeSpace
+        let navigation = Navigation()
+        let window = try shown(Tabs(navigation: navigation).environment(app))
+        defer { window.isHidden = true }
+        try await settle()
+        let key = try #require(app.inboxKey)
+        navigation.value.inboxPages = [.senderGroup(SenderGroupRef(key: key, sender: Self.shop))]
+        try await settle()
+        #expect(app.openGroup?.key == key)
+        navigation.value.tab = .mailboxes
+        try await settle()
+        await app.switchSpace(work(app))
+        try await settle()
+        await app.switchSpace(home)
+        try await settle()
+        navigation.value.tab = .inbox
+        try await settle()
+        #expect(app.inboxKey == key)
+        #expect(navigation.value.inboxGroup == nil)
+    }
+
+    private struct DuoTabs: View {
+        @Bindable var navigation: Navigation
+        var body: some View { DuoSplitView(navigation: $navigation.value) }
+    }
+
+    /// On the open Duo, another account or category picked beside Mailboxes, then the first
+    /// again: the Inbox tab shows the list, not the group left open in it.
+    @Test(arguments: [true, false]) func anOpenGroupIsNotThereOnTheWayBackToItsInboxOnTheDuo(category: Bool) async throws {
+        let (app, _, narrow, ref) = try await inbox()
+        narrow.isHidden = true
+        let navigation = Navigation()
+        let window = try shown(DuoTabs(navigation: navigation).environment(app))
+        window.frame = CGRect(x: 0, y: 0, width: 800, height: 800)
+        defer { window.isHidden = true }
+        try await settle()
+        navigation.value.inboxGroup = ref
+        try await settle()
+        #expect(app.openGroup == ref)
+        navigation.value.tab = .mailboxes
+        try await settle()
+        if category { await app.selectSplit(.updates) } else { await app.selectAccount("i1") }
+        try await settle()
+        #expect(app.inboxKey != ref.key)
+        if category { await app.selectSplit(nil) } else { await app.selectAccount("g1") }
+        try await settle()
+        app.openGroup = nil
+        navigation.value.tab = .inbox
+        try await settle()
+        #expect(app.inboxKey == ref.key)
+        #expect(navigation.value.inboxGroup == nil)
+        // Nor did it come up again.
+        #expect(app.openGroup == nil)
     }
 
     /// Messages listed one by one, or no groups at all: back in the list, which has its rows.

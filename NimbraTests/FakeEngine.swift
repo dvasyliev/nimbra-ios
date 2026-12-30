@@ -25,6 +25,8 @@ nonisolated final class FakeEngine: MailEngine {
         var senderGate: DispatchSemaphore?
         /// Holds `apply` until signalled.
         var applyGate: DispatchSemaphore?
+        /// Holds `deleteThread` until signalled.
+        var deleteGate: DispatchSemaphore?
         /// Holds a count response after it was read, so the listing can overlap a newer request.
         var countsGate: DispatchSemaphore?
         var refreshStarted: AsyncStream<String>.Continuation?
@@ -710,6 +712,7 @@ nonisolated final class FakeEngine: MailEngine {
     func contactScanPauseSeconds() -> UInt32 { 30 }
 
     func deleteThread(accountId: String, threadId: String) throws {
+        state.withLock { $0.deleteGate }?.wait()
         try record("deleteThread \(accountId) \(threadId)", "deleteThread")
     }
 

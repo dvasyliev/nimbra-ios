@@ -91,6 +91,11 @@ nonisolated struct MailboxNavigation {
         }
     }
 
+    /// The Inbox lists `key` now: a group left open in another inbox goes.
+    mutating func leaveInboxGroup(for key: ListingKey?) {
+        if let group = inboxGroup, group.key != key { inboxGroup = nil }
+    }
+
     /// Gatekeeper is open over the list shown, where the thread is beside it.
     var showsGatekeeper: Bool {
         get {
