@@ -48642,7 +48642,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Οι συνομιλίες με ένα άτομο ή μια υπηρεσία μοιράζονται μία γραμμή."
+            "value" : "Οι συζητήσεις με ένα άτομο ή μια υπηρεσία μοιράζονται μία γραμμή."
           }
         },
         "es" : {
@@ -48678,7 +48678,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同じ 1 人または 1 つのサービスとのスレッドを 1 行にまとめます。"
+            "value" : "同じ 1 人または 1 つのサービスとの会話を 1 行にまとめます。"
           }
         },
         "ko" : {
@@ -48726,7 +48726,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разговоры с одним человеком или сервисом занимают одну строку."
+            "value" : "Цепочки с одним человеком или сервисом занимают одну строку."
           }
         },
         "sq" : {
@@ -48744,7 +48744,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tek bir kişi veya hizmetle yapılan yazışmalar tek satırda görünür."
+            "value" : "Tek bir kişi veya hizmetle yapılan görüşmeler tek satırda görünür."
           }
         },
         "uk" : {
@@ -51010,25 +51010,25 @@
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Navždy smazat %lld konverzace? Tuto akci nelze vrátit zpět."
+                  "value" : "Navždy smazat %lld konverzace? Tuto akci nelze vrátit."
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Navždy smazat %lld konverzace? Tuto akci nelze vrátit zpět."
+                  "value" : "Navždy smazat %lld konverzace? Tuto akci nelze vrátit."
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Navždy smazat %lld konverzaci? Tuto akci nelze vrátit zpět."
+                  "value" : "Navždy smazat %lld konverzaci? Tuto akci nelze vrátit."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Navždy smazat %lld konverzací? Tuto akci nelze vrátit zpět."
+                  "value" : "Navždy smazat %lld konverzací? Tuto akci nelze vrátit."
                 }
               }
             }
@@ -51058,13 +51058,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld Konversation endgültig löschen? Das kann nicht widerrufen werden."
+                  "value" : "%lld Konversation endgültig löschen? Das kann nicht rückgängig gemacht werden."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld Konversationen endgültig löschen? Das kann nicht widerrufen werden."
+                  "value" : "%lld Konversationen endgültig löschen? Das kann nicht rückgängig gemacht werden."
                 }
               }
             }
@@ -51076,13 +51076,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Οριστική διαγραφή %lld συνομιλίας; Η ενέργεια δεν αναιρείται."
+                  "value" : "Οριστική διαγραφή %lld συζήτησης; Αυτό δεν αναιρείται."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Οριστική διαγραφή %lld συνομιλιών; Η ενέργεια δεν αναιρείται."
+                  "value" : "Οριστική διαγραφή %lld συζητήσεων; Αυτό δεν αναιρείται."
                 }
               }
             }
@@ -51094,13 +51094,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "¿Eliminar %lld conversación para siempre? No se puede deshacer."
+                  "value" : "¿Eliminar %lld conversación definitivamente? No se puede deshacer."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "¿Eliminar %lld conversaciones para siempre? No se puede deshacer."
+                  "value" : "¿Eliminar %lld conversaciones definitivamente? No se puede deshacer."
                 }
               }
             }
@@ -51166,13 +51166,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Eliminare definitivamente %lld conversazione? L’azione non può essere annullata."
+                  "value" : "Eliminare definitivamente %lld conversazione? Non si può annullare."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Eliminare definitivamente %lld conversazioni? L’azione non può essere annullata."
+                  "value" : "Eliminare definitivamente %lld conversazioni? Non si può annullare."
                 }
               }
             }
@@ -51184,7 +51184,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld件のスレッドを完全に削除しますか？この操作は取り消せません。"
+                  "value" : "%lld件の会話を完全に削除しますか？この操作は取り消せません。"
                 }
               }
             }
@@ -51196,7 +51196,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "대화 %lld개를 영구적으로 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다."
+                  "value" : "대화 %lld개를 영구적으로 삭제하시겠습니까? 이 작업은 실행 취소할 수 없습니다."
                 }
               }
             }
@@ -51226,13 +51226,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld conversatie definitief verwijderen? Dit kan niet ongedaan worden gemaakt."
+                  "value" : "%lld gesprek definitief verwijderen? Dit kan niet ongedaan worden gemaakt."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld conversaties definitief verwijderen? Dit kan niet ongedaan worden gemaakt."
+                  "value" : "%lld gesprekken definitief verwijderen? Dit kan niet ongedaan worden gemaakt."
                 }
               }
             }
@@ -51292,13 +51292,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Eliminar %lld conversa definitivamente? Não é possível anular."
+                  "value" : "Eliminar %lld conversa definitivamente? Não é possível desfazer."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Eliminar %lld conversas definitivamente? Não é possível anular."
+                  "value" : "Eliminar %lld conversas definitivamente? Não é possível desfazer."
                 }
               }
             }
@@ -51364,13 +51364,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Të fshihet %lld bisedë përgjithmonë? Kjo nuk mund të zhbëhet."
+                  "value" : "Të fshihet %lld bisedë përgjithmonë? Ky veprim nuk mund të zhbëhet."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Të fshihen %lld biseda përgjithmonë? Kjo nuk mund të zhbëhet."
+                  "value" : "Të fshihen %lld biseda përgjithmonë? Ky veprim nuk mund të zhbëhet."
                 }
               }
             }
@@ -51382,13 +51382,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Radera %lld konversation permanent? Det går inte att ångra."
+                  "value" : "Radera %lld konversation för alltid? Det går inte att ångra."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Radera %lld konversationer permanent? Det går inte att ångra."
+                  "value" : "Radera %lld konversationer för alltid? Det går inte att ångra."
                 }
               }
             }
@@ -51400,13 +51400,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld ileti dizisi kalıcı olarak silinsin mi? Bu işlem geri alınamaz."
+                  "value" : "%lld görüşme kalıcı olarak silinsin mi? Bu işlem geri alınamaz."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld ileti dizisi kalıcı olarak silinsin mi? Bu işlem geri alınamaz."
+                  "value" : "%lld görüşme kalıcı olarak silinsin mi? Bu işlem geri alınamaz."
                 }
               }
             }
@@ -51448,7 +51448,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "要永久删除 %lld 个会话吗？此操作无法撤销。"
+                  "value" : "要永久删除 %lld 个对话吗？此操作无法撤销。"
                 }
               }
             }
@@ -51460,7 +51460,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "要永久刪除 %lld 個對話嗎？此動作無法復原。"
+                  "value" : "要永久刪除 %lld 個對話嗎？此動作無法還原。"
                 }
               }
             }
@@ -70530,7 +70530,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grouper les e-mails par expéditeur"
+            "value" : "Regrouper les e-mails par expéditeur"
           }
         },
         "hu" : {
@@ -70602,7 +70602,7 @@
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gruponi email-et sipas dërguesit"
+            "value" : "Grupo emailet sipas dërguesit"
           }
         },
         "sv" : {
@@ -70632,7 +70632,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依寄件者將郵件分組"
+            "value" : "依寄件人將郵件分組"
           }
         }
       }
@@ -82823,13 +82823,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Markér %lld samtale som færdig?"
+                  "value" : "Marker %lld samtale som færdig?"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Markér %lld samtaler som færdige?"
+                  "value" : "Marker %lld samtaler som færdige?"
                 }
               }
             }
