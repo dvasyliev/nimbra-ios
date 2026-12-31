@@ -280,6 +280,53 @@ struct StarredSendersTests {
         #expect(app.selectableThreads(in: Self.inbox).count == starred.count)
     }
 
+    @Test func selectAllInTheSidebarsAllInboxesTakesEveryThread() async {
+        let engine = FakeEngine()
+        engine.state.withLock { $0.accounts = [Fixture.gmail, Fixture.imap] }
+        let app = await app(engine)
+        app.inboxMergesAccounts = true
+        app.deviceDefaults.set(InboxType.starredFirst.rawValue, forKey: InboxType.key)
+        app.listings[.allInboxes] = Listing(threads: starred)
+        app.beginSelecting(in: .listing(.allInboxes))
+        await app.selectAll()
+        #expect(app.selectedThreads.count == starred.count)
+        app.deselectAll()
+        app.toggleSelected(.init(account: "g1", thread: "s1"))
+        app.extendSelection(to: .init(account: "g1", thread: "s5"))
+        #expect(app.selectedThreads.count == 5)
+    }
+
+    @Test func selectAllInTheInboxColumnKeepsToTheListed() async {
+        let app = await app(threads: starred)
+        app.deviceDefaults.set(InboxType.starredFirst.rawValue, forKey: InboxType.key)
+        app.beginSelecting(in: .inbox)
+        await app.selectAll()
+        #expect(app.selectedThreads.map(\.id.thread) == ["s1", "s2", "s3", "plain"])
+    }
+
+    // MARK: A check that found changes
+
+    @Test func aCheckListsAgainWithStarredSendersAndNoFilters() async {
+        for (on, listed, lists) in [(true, true, true), (false, true, false), (true, false, false)] {
+            let engine = FakeEngine()
+            engine.state.withLock { state in
+                state.accounts = [Fixture.gmail]
+                state.preferences.starredSendersOn = on
+                if listed { state.starredSenders = [StarredSenderEntry(address: "mira@example.com", sinceMs: 0)] }
+            }
+            let app = Fixture.app(engine)
+            await app.start()
+            app.isInFront = true
+            engine.state.withLock {
+                $0.changes["g1"] = SyncResult(cursor: "c", changedThreads: ["t"], newUnreadInbox: [], named: [], moreNew: 0, notify: true, expired: false)
+            }
+            await app.checkForNewMail(canAsk: false)
+            let calls = engine.calls
+            let after = calls.suffix(from: calls.firstIndex { $0.hasPrefix("check g1") }!)
+            #expect(after.contains("refresh g1") == lists, "on \(on), listed \(listed)")
+        }
+    }
+
     @Test func movingOutOfBlockedReadsTheListAgain() async {
         let engine = FakeEngine()
         let app = await app(engine)

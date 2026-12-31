@@ -31,6 +31,13 @@ extension AppModel {
         }
     }
 
+    /// Select, from a list column's More. A mailbox's list is flat, All inboxes too: every
+    /// row in it can be picked.
+    func beginSelecting(in list: ListChoice) {
+        guard let key = listingKey(list) else { return }
+        beginSelecting(in: key, flat: list != .inbox)
+    }
+
     /// Whether the list, or a group in it, shows the conversation.
     func isShown(_ id: MailThread.ID, in choice: ListChoice) -> Bool {
         threads(in: choice).contains { $0.id == id } || foundCopies(of: id).keys.contains { $0.key == listingKey(choice) }
