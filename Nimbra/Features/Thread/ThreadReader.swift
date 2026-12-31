@@ -30,7 +30,9 @@ struct ThreadReader: View {
         ThreadView(id: shown)
             .id(shown)
             .environment(\.threadArrival, arrival)
-            .environment(\.threadSteps, ThreadSteps(previous: around.previous, next: around.next) { go(from: shown, to: $0, $1) })
+            .environment(\.threadSteps, ThreadSteps(
+                previous: around.previous, next: around.next, following: following(shown, next: around.next)
+            ) { go(from: shown, to: $0, $1) })
             // The tab bar slides away as the thread opens; its action bar takes the bar's place.
             .slidesTabBarAway()
             .onChange(of: listed, initial: true) { _, listed in order.update(with: listed) }
@@ -54,6 +56,11 @@ struct ThreadReader: View {
         case .search: app.searchResults.reversed().map(\.id)
         case nil: []
         }
+    }
+
+    private func following(_ shown: MailThread.ID, next: MailThread.ID?) -> MailThread.ID? {
+        guard case .list(let list) = source else { return next }
+        return app.nextAfterHandling(shown, in: list, next: next)
     }
 
     private func go(from: MailThread.ID, to: MailThread.ID, _ direction: ThreadSteps.Direction) {

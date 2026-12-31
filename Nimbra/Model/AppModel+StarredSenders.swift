@@ -112,6 +112,17 @@ extension AppModel {
         return threads.filter { !$0.isStarred || shown.contains($0.id) }
     }
 
+    /// The starred conversation that moves up into the Starred section once `id`, one of
+    /// those it lists, leaves; none otherwise.
+    func movingUp(after id: MailThread.ID, in choice: ListChoice) -> Set<MailThread.ID> {
+        let starredFirst = deviceDefaults.string(forKey: InboxType.key) == InboxType.starredFirst.rawValue
+        guard choice == .inbox, preferences.starredSendersOn,
+              let starred = ThreadGroup.inbox(threads(in: choice), starredFirst: starredFirst).starred,
+              starred.prefix(Self.starredShown).contains(where: { $0.id == id })
+        else { return [] }
+        return Set(starred.dropFirst(Self.starredShown).prefix(1).map(\.id))
+    }
+
     /// Show all under the Starred section: the Starred mailbox, of the inbox shown.
     func showAllStarred() {
         guard let key = inboxKey else { return }

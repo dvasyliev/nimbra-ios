@@ -273,6 +273,29 @@ struct StarredSendersTests {
         #expect(app.neighbours(of: hidden, in: .inbox).previous?.thread == "s3")
     }
 
+    @Test func handlingTheLastShownGoesToTheOneThatMovesUp() async {
+        let app = await app(threads: starred)
+        app.deviceDefaults.set(InboxType.starredFirst.rawValue, forKey: InboxType.key)
+        let third = Nimbra.MailThread.ID(account: "g1", thread: "s3")
+        let plain = Nimbra.MailThread.ID(account: "g1", thread: "plain")
+        #expect(app.following(third, in: .inbox)?.thread == "s4")
+        #expect(app.nextAfterHandling(third, in: .inbox, next: plain)?.thread == "s4")
+    }
+
+    @Test func handlingAnotherOneGoesOnAsBefore() async {
+        for on in [true, false] {
+            let app = await app(on: on, threads: starred)
+            app.deviceDefaults.set(InboxType.starredFirst.rawValue, forKey: InboxType.key)
+            let second = Nimbra.MailThread.ID(account: "g1", thread: "s2")
+            let third = Nimbra.MailThread.ID(account: "g1", thread: "s3")
+            #expect(app.following(second, in: .inbox) == third)
+            #expect(app.nextAfterHandling(second, in: .inbox, next: third) == third)
+            // Opened past the three (kept listed): nothing moves up.
+            let fifth = Nimbra.MailThread.ID(account: "g1", thread: "s5")
+            #expect(app.following(fifth, in: .inbox)?.thread == "plain")
+        }
+    }
+
     @Test func selectAllInTheFlatMailboxListTakesEveryThread() async {
         let app = await app(threads: starred)
         app.deviceDefaults.set(InboxType.starredFirst.rawValue, forKey: InboxType.key)
