@@ -28,6 +28,7 @@ struct StarSenderItems: View {
     }
 
     private func title(_ person: Person, listed: Bool) -> Text {
-        listed ? Text("Stop starring \(person.email)") : Text("Star \(person.email)")
+        let address = AppModel.shownAddress(person.email)
+        return listed ? Text("Stop starring \(address)") : Text("Star \(address)")
     }
 }

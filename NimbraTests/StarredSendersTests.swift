@@ -49,7 +49,7 @@ struct StarredSendersTests {
         #expect(app.starredSenders.map(\.address) == ["mira@example.com"])
         #expect(app.isStarredSender("mira@example.com"))
         #expect(isStarred(app) == true)
-        #expect(app.toast?.text == "Mira added to starred senders")
+        #expect(app.toast?.text == "mira@example.com added to starred senders")
         #expect(engine.calls.contains("apply t1 star"))
     }
 
@@ -81,7 +81,7 @@ struct StarredSendersTests {
         await app.toggleStarSender(of: Self.id)
         #expect(app.starredSenders.isEmpty)
         #expect(isStarred(app) == true)
-        #expect(app.toast?.text == "Mira removed from starred senders")
+        #expect(app.toast?.text == "mira@example.com removed from starred senders")
         try await undo(app)
         #expect(app.starredSenders == added)
     }
@@ -139,6 +139,38 @@ struct StarredSendersTests {
         #expect(none.starrableSender(of: Self.id) == nil)
     }
 
+    @Test(arguments: [
+        "mira@пошта.example", "mi\u{202E}ra@example.com", "mi\u{200B}ra@example.com",
+        "mira@example", "a@b@example.com", "mira <x>@example.com",
+        String(repeating: "a", count: 250) + "@example.com",
+    ])
+    func notOfferedForWhatTheEngineCallsNoAddress(_ address: String) async {
+        let app = await app(threads: [thread(from: address)])
+        #expect(app.starrableSenders(of: Self.id).isEmpty)
+    }
+
+    @Test func theFakeRefusesNoAddressAsTheEngineDoes() {
+        let engine = FakeEngine()
+        #expect(throws: NimbraError.self) { try engine.starSender(address: "mi\u{202E}ra@example.com") }
+        #expect(engine.starredSenders().isEmpty)
+    }
+
+    @Test func aLongAddressIsCutAsTheMacCutsIt() {
+        #expect(AppModel.shownAddress("mira@example.com") == "mira@example.com")
+        #expect(
+            AppModel.shownAddress("a.very.long.name.indeed.of.someone@example.com")
+                == "a.very.long.name.in…@example.com")
+        let domain = "a@a-domain-that-is-much-too-long-by-itself.example"
+        #expect(AppModel.shownAddress(domain) == String(domain.prefix(31)) + "…")
+    }
+
+    @Test func theNoticeCutsALongAddress() async {
+        let app = await app(threads: [thread(from: "a.very.long.name.indeed.of.someone@example.com")])
+        await app.toggleStarSender(of: Self.id)
+        #expect(app.toast?.text == "a.very.long.name.in…@example.com added to starred senders")
+        #expect(app.starredSenders.map(\.address) == ["a.very.long.name.indeed.of.someone@example.com"])
+    }
+
     @Test func notOfferedForMailWaitingAtTheGatekeeper() async {
         let app = await app()
         app.waitingMail = [thread()]
@@ -169,7 +201,7 @@ struct StarredSendersTests {
         let app = await app(threads: [crowd()])
         await app.toggleStarSender(of: Self.id, from: Person(name: "Bo", email: "bo@example.com"))
         #expect(app.starredSenders.map(\.address) == ["bo@example.com"])
-        #expect(app.toast?.text == "Bo added to starred senders")
+        #expect(app.toast?.text == "bo@example.com added to starred senders")
         #expect(app.isStarredSender("BO@example.com"))
         #expect(!app.isStarredSender("mira@example.com"))
     }

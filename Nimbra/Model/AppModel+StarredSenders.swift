@@ -10,6 +10,20 @@ extension AppModel {
     /// The engine's most senders on the list.
     nonisolated static let mostStarredSenders = 500
 
+    /// The longest address a menu item or a notice shows whole, as the Mac's.
+    nonisolated static let shownAddressLength = 32
+
+    /// `address` as a menu item or a notice shows it: cut with "…" from the end of the name
+    /// before "@" so the domain stays, and from the end of a domain too long by itself.
+    nonisolated static func shownAddress(_ address: String) -> String {
+        guard address.count > shownAddressLength else { return address }
+        let parts = address.split(separator: "@")
+        if parts.count == 2, parts[1].count + 4 < shownAddressLength {
+            return "\(parts[0].prefix(shownAddressLength - 2 - parts[1].count))…@\(parts[1])"
+        }
+        return address.prefix(shownAddressLength - 1) + "…"
+    }
+
     /// The list, as the engine keeps it. Memory.
     func loadStarredSenders() async {
         if let list = await engine(work: { $0.starredSenders() }) { starredSenders = list }
@@ -22,7 +36,7 @@ extension AppModel {
         let own = Set(allAccounts.flatMap(\.addresses).map { $0.lowercased() })
         var seen = own
         let people = [thread.sender].compactMap(\.self) + thread.senders + thread.messages.reversed().map(\.from)
-        return Array(people.filter { $0.email.contains("@") && seen.insert($0.email.lowercased()).inserted }.prefix(3))
+        return Array(people.filter { isEmailAddress(text: $0.email) && seen.insert($0.email.lowercased()).inserted }.prefix(3))
     }
 
     /// Whom a conversation's Star sender is about: the latest who is not you, or a sender
@@ -43,15 +57,15 @@ extension AppModel {
         guard let person = from ?? starrableSender(of: id) else { return }
         let address = person.email.lowercased()
         if isStarredSender(address) {
-            await removeStarredSender(address, named: person.nameOrAddress, inSettings: false)
+            await removeStarredSender(address, inSettings: false)
         } else {
-            await starSender(address, named: person.nameOrAddress, on: id)
+            await starSender(address, on: id)
         }
     }
 
     /// Adds the sender and stars the conversation; Undo takes back both, the star only where
     /// there was none. A refused star leaves the sender listed.
-    private func starSender(_ address: String, named name: String, on id: MailThread.ID) async {
+    private func starSender(_ address: String, on id: MailThread.ID) async {
         guard starredSenders.count < Self.mostStarredSenders else {
             show(Toast(icon: .alert, text: String(localized: "You can have at most 500 starred senders"), duration: Toast.telling))
             return
@@ -59,7 +73,7 @@ extension AppModel {
         guard await engine(report: true, work: { try $0.starSender(address: address) }) != nil else { return }
         await loadStarredSenders()
         let wasStarred = thread(id)?.isStarred ?? false
-        show(Toast(icon: .star, text: String(localized: "\(name) added to starred senders"), duration: .seconds(6))) { [weak self] in
+        show(Toast(icon: .star, text: String(localized: "\(Self.shownAddress(address)) added to starred senders"), duration: .seconds(6))) { [weak self] in
             guard let self, await engine(report: true, work: { try $0.unstarSender(address: address) }) != nil else { return }
             await loadStarredSenders()
             // Not listed anywhere now, it is unstarred all the same.
@@ -72,14 +86,14 @@ extension AppModel {
 
     /// Takes a sender off the list from Settings; every star stays.
     func removeStarredSender(_ address: String) async {
-        await removeStarredSender(address, named: address, inSettings: true)
+        await removeStarredSender(address, inSettings: true)
     }
 
-    private func removeStarredSender(_ address: String, named name: String, inSettings: Bool) async {
+    private func removeStarredSender(_ address: String, inSettings: Bool) async {
         let removed = await engine(report: true, work: { try $0.unstarSender(address: address) })
         await loadStarredSenders()
         guard let gone = removed ?? nil else { return }
-        var toast = Toast(icon: .starMinus, text: String(localized: "\(name) removed from starred senders"), duration: .seconds(6))
+        var toast = Toast(icon: .starMinus, text: String(localized: "\(Self.shownAddress(address)) removed from starred senders"), duration: .seconds(6))
         toast.isForSettings = inSettings
         show(toast) { [weak self] in
             await self?.engine(report: true, work: { try $0.restoreStarredSender(sender: gone) })

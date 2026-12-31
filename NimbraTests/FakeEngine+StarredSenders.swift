@@ -7,6 +7,7 @@ extension FakeEngine {
 
     func starSender(address: String) throws -> Bool {
         try record("starSender \(address)", "starSender")
+        guard isEmailAddress(text: address) else { throw NimbraError.Invalid(message: "That is not an email address.") }
         return state.withLock { state in
             guard !state.starredSenders.contains(where: { $0.address == address }) else { return false }
             state.starredSenders.append(StarredSenderEntry(address: address, sinceMs: state.now))
