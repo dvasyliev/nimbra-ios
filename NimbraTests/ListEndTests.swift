@@ -154,6 +154,7 @@ struct ListEndTests {
         let ref = SenderGroupRef(key: key, sender: shop)
         let window = try shown(NavigationStack { SenderGroupView(ref: ref) }.environment(app))
         try await settle()
+        _ = await eventually({ app.groupSearches[ref]?.isOffline == true }, timeout: .seconds(15))
         #expect(app.groupSearches[ref]?.isOffline == true)
         return (app, engine, ref, window)
     }
@@ -170,11 +171,16 @@ struct ListEndTests {
         #expect(searches(engine) == 1)
         // Back, and gone again as it asks: once more, and no further.
         await app.refresh(ref.key)
+        _ = await eventually({ searches(engine) == 2 && app.isOffline && app.groupSearches[ref]?.isOffline == true }, timeout: .seconds(15))
         for _ in 0..<2 { try await settle() }
         #expect(searches(engine) == 2)
         #expect(app.isOffline)
         #expect(app.groupSearches[ref]?.isOffline == true)
         await app.refresh(ref.key)
+        _ = await eventually({
+            app.groupSearches[ref]?.isOffline == false
+                && app.members(of: ref.sender, in: ref.key, previous: []).map(\.id.thread) == ["s2", "s1", "o1"]
+        }, timeout: .seconds(15))
         try await settle()
         #expect(searches(engine) == 3)
         #expect(app.groupSearches[ref]?.isOffline == false)
