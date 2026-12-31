@@ -122,7 +122,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - **A warning before your password goes to another organization.** When the mail server listed for an address belongs to someone else, Nimbra names it and asks before sending your password there (core 0.1.118).
 
 ### Fixed
-- **No gap in a mailbox after a lot of change.** When a mail check lists a mailbox from the start again, scrolling on now continues right after its newest emails. It went on from where you had scrolled to before, and left out what lay between.
+- **No gap in a mailbox after a lot of change.** When a mail check lists a mailbox from the start again, scrolling on now continues right after its newest emails. It went on from where you had scrolled to before, and left out what lay between. Thanks, [dvasyliev](https://github.com/dvasyliev).
 - **Email links from other apps always open their message.** An email link that started Nimbra was lost, and one opened while Search was up stayed hidden behind it. Both now open a new message with who it is to, its subject and its text. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **Phone numbers in an email can be called.** Tap a number an email links to and Nimbra shows it, to call it or copy it, or to write to it when the link is for a text message. The tap did nothing. Codes with * or #, which can change your phone's settings, stay refused. Thanks, [corentinclichy](https://github.com/corentinclichy).
 - **A link's address shows on the link.** Tap a link in an email and the bubble with its address, Open Link and Copy Link points at it, above or below. It pointed at the middle of the page, wherever the link was. Thanks, [corentinclichy](https://github.com/corentinclichy).
