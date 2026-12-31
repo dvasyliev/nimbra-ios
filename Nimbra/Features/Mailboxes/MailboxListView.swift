@@ -291,7 +291,7 @@ struct MailboxListView: View {
     @ViewBuilder
     private func moreItems(_ threads: [MailThread]) -> some View {
         if !threads.isEmpty {
-            Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
+            Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, flat: true) } }
         }
         MarkAllReadButton(key: key)
         if case .label(let id) = key.mailbox, let label = app.labels(key.account).first(where: { $0.id == id }) {

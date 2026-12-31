@@ -37,6 +37,7 @@ struct ThreadMailboxMenu: View {
                 Label { Text(starred ? "Remove star" : "Star") } icon: { Image(NimbraIcon.star.rawValue) }
             }
         }
+        StarSenderItems(id: id, people: app.starrableSender(of: id).map { [$0] } ?? [])
         if app.filterSender(of: id) != nil {
             Button {
                 filtering = app.filterForm(like: id)

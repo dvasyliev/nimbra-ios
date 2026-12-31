@@ -49,7 +49,7 @@ struct ThreadReader: View {
 
     private var listed: [MailThread.ID] {
         switch source {
-        case .list(let list): app.readingOrder(in: list)
+        case .list(let list): app.readingOrder(in: list, current: shown)
         // Search draws its results from the bottom up, the newest nearest the field.
         case .search: app.searchResults.reversed().map(\.id)
         case nil: []
@@ -88,7 +88,7 @@ extension AppModel {
     /// The threads of `list` from top to bottom, as its page sets them out: starred first
     /// when the Inbox is, Snoozed by when they come back. A sender group's row opens a page of
     /// its own, so it is stepped over; in that page, the threads are the group's.
-    func readingOrder(in list: ListChoice) -> [MailThread.ID] {
+    func readingOrder(in list: ListChoice, current: MailThread.ID? = nil) -> [MailThread.ID] {
         guard let key = listingKey(list) else { return [] }
         if let ref = openGroup, ref.key == key {
             return members(of: ref.sender, in: key, previous: groupRows[ref] ?? []).map(\.id)
@@ -98,7 +98,9 @@ extension AppModel {
         let rows: [MailThread]
         if list == .inbox {
             let starredFirst = deviceDefaults.string(forKey: InboxType.key) == InboxType.starredFirst.rawValue
-            let layout = ThreadGroup.inbox(entries.map(\.thread), starredFirst: starredFirst)
+            let layout = inboxLayout(
+                entries.map(\.thread), starredFirst: starredFirst, keeping: Set([current].compactMap(\.self))
+            )
             rows = (layout.starred ?? []) + layout.groups.flatMap(\.threads)
         } else {
             rows = MailboxListView.groups(entries.map(\.thread), in: key, app: self).flatMap(\.threads)

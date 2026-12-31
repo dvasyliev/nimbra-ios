@@ -1,0 +1,306 @@
+import Foundation
+import NimbraCore
+import Testing
+@testable import Nimbra
+
+/// Starred senders: Star sender and Stop starring sender with their Undo, and the Starred
+/// section that lists the newest three.
+@MainActor
+struct StarredSendersTests {
+    private static let id = Nimbra.MailThread.ID(account: "g1", thread: "t1")
+    private static let inbox = ListingKey(account: "g1", mailbox: .inbox)
+
+    private func thread(
+        _ thread: String = "t1", from email: String = "Mira@Example.com", starred: Bool = false
+    ) -> Nimbra.MailThread {
+        Nimbra.MailThread(
+            id: .init(account: "g1", thread: thread), subject: thread, sender: Person(name: "Mira", email: email),
+            snippet: "", date: .now, messageCount: 1, isStarred: starred
+        )
+    }
+
+    private func app(
+        _ engine: FakeEngine = FakeEngine(), on: Bool = true, threads: [Nimbra.MailThread]? = nil
+    ) async -> AppModel {
+        engine.state.withLock { state in
+            if state.accounts.isEmpty { state.accounts = [Fixture.gmail] }
+            state.preferences.starredSendersOn = on
+        }
+        let app = Fixture.app(engine)
+        await app.reloadAccounts()
+        await app.loadPreferences()
+        app.listings = [Self.inbox: Listing(threads: threads ?? [thread()])]
+        return app
+    }
+
+    private func undo(_ app: AppModel) async throws {
+        let action = try #require(app.toast?.action)
+        await app.run(action)
+    }
+
+    private func isStarred(_ app: AppModel) -> Bool? { app.thread(Self.id)?.isStarred }
+
+    // MARK: Actions
+
+    @Test func starringASenderListsThemAndStarsTheThread() async {
+        let engine = FakeEngine()
+        let app = await app(engine)
+        await app.toggleStarSender(of: Self.id)
+        #expect(app.starredSenders.map(\.address) == ["mira@example.com"])
+        #expect(app.isStarredSender("mira@example.com"))
+        #expect(isStarred(app) == true)
+        #expect(app.toast?.text == "Mira added to starred senders")
+        #expect(engine.calls.contains("apply t1 star"))
+    }
+
+    @Test func undoTakesTheSenderAndTheStarBack() async throws {
+        let engine = FakeEngine()
+        let app = await app(engine)
+        await app.toggleStarSender(of: Self.id)
+        try await undo(app)
+        #expect(app.starredSenders.isEmpty)
+        #expect(isStarred(app) == false)
+        #expect(engine.calls.contains("apply t1 unstar"))
+    }
+
+    @Test func undoLeavesAStarThatWasThereBefore() async throws {
+        let engine = FakeEngine()
+        let app = await app(engine, threads: [thread(starred: true)])
+        await app.toggleStarSender(of: Self.id)
+        try await undo(app)
+        #expect(app.starredSenders.isEmpty)
+        #expect(isStarred(app) == true)
+        #expect(!engine.calls.contains { $0.hasPrefix("apply") })
+    }
+
+    @Test func stopStarringLeavesTheStarAndUndoPutsThemBack() async throws {
+        let engine = FakeEngine()
+        let app = await app(engine)
+        await app.toggleStarSender(of: Self.id)
+        let added = app.starredSenders
+        await app.toggleStarSender(of: Self.id)
+        #expect(app.starredSenders.isEmpty)
+        #expect(isStarred(app) == true)
+        #expect(app.toast?.text == "Mira removed from starred senders")
+        try await undo(app)
+        #expect(app.starredSenders == added)
+    }
+
+    @Test func aRefusedStarKeepsTheSenderAndSaysWhy() async throws {
+        let engine = FakeEngine()
+        let app = await app(engine)
+        engine.fail("apply", with: .Failed(message: "No."))
+        await app.toggleStarSender(of: Self.id)
+        #expect(app.starredSenders.count == 1)
+        #expect(isStarred(app) == false)
+        #expect(app.alert != nil)
+        try await undo(app)
+        #expect(app.starredSenders.isEmpty)
+        #expect(!engine.calls.contains("apply t1 unstar"))
+    }
+
+    @Test func offlineTheStarWaitsAndTheSenderIsListed() async {
+        let engine = FakeEngine()
+        engine.state.withLock { $0.outcome = .queued }
+        let app = await app(engine)
+        await app.toggleStarSender(of: Self.id)
+        #expect(app.starredSenders.count == 1)
+        #expect(isStarred(app) == true)
+    }
+
+    @Test func aRefusedListChangeStarsNothing() async {
+        let engine = FakeEngine()
+        let app = await app(engine)
+        engine.fail("starSender", with: .Failed(message: "No."))
+        await app.toggleStarSender(of: Self.id)
+        #expect(app.starredSenders.isEmpty)
+        #expect(isStarred(app) == false)
+        #expect(app.toast == nil)
+        #expect(app.alert != nil)
+    }
+
+    @Test func aFullListSaysSoAndStarsNothing() async {
+        let engine = FakeEngine()
+        engine.state.withLock { state in
+            state.starredSenders = (0..<500).map { StarredSenderEntry(address: "\($0)@example.com", sinceMs: 0) }
+        }
+        let app = await app(engine)
+        await app.toggleStarSender(of: Self.id)
+        #expect(app.toast?.text == "You can have at most 500 starred senders")
+        #expect(isStarred(app) == false)
+    }
+
+    @Test func notOfferedWhenOffOrForYourOwnOrNoAddress() async {
+        let off = await app(on: false)
+        #expect(off.starrableSender(of: Self.id) == nil)
+        let own = await app(threads: [thread(from: "ANA@gmail.com")])
+        #expect(own.starrableSender(of: Self.id) == nil)
+        let none = await app(threads: [thread(from: "")])
+        #expect(none.starrableSender(of: Self.id) == nil)
+    }
+
+    @Test func notOfferedForMailWaitingAtTheGatekeeper() async {
+        let app = await app()
+        app.waitingMail = [thread()]
+        #expect(app.starrableSender(of: Self.id) == nil)
+    }
+
+    @Test func yourOwnReplyOffersTheOtherPerson() async {
+        var replied = thread(from: "ana@gmail.com")
+        replied.senders = [Person(name: "Ana", email: "ana@gmail.com"), Person(name: "Mira", email: "mira@example.com")]
+        let app = await app(threads: [replied])
+        #expect(app.starrableSender(of: Self.id)?.email == "mira@example.com")
+    }
+
+    private func crowd() -> Nimbra.MailThread {
+        var crowd = thread(from: "ana@gmail.com")
+        crowd.senders = ["mira", "ana", "Mira", "bo", "cy", "di"].map {
+            Person(name: $0.capitalized, email: $0 == "ana" ? "ana@gmail.com" : "\($0)@example.com")
+        }
+        return crowd
+    }
+
+    @Test func eachOfTheThreeLatestSendersIsOffered() async {
+        let app = await app(threads: [crowd()])
+        #expect(app.starrableSenders(of: Self.id).map(\.name) == ["Mira", "Bo", "Cy"])
+    }
+
+    @Test func starringOneOfSeveralListsThatOne() async {
+        let app = await app(threads: [crowd()])
+        await app.toggleStarSender(of: Self.id, from: Person(name: "Bo", email: "bo@example.com"))
+        #expect(app.starredSenders.map(\.address) == ["bo@example.com"])
+        #expect(app.toast?.text == "Bo added to starred senders")
+        #expect(app.isStarredSender("BO@example.com"))
+        #expect(!app.isStarredSender("mira@example.com"))
+    }
+
+    @Test func aGroupOffersItsOwnSender() async {
+        let app = await app(threads: [crowd()])
+        #expect(app.starrableSender(of: Self.id, group: "bo@example.com")?.name == "Bo")
+        #expect(app.starrableSender(of: Self.id, group: "ana@gmail.com") == nil)
+    }
+
+    @Test func blockingReadsTheListAgain() async {
+        let engine = FakeEngine()
+        let app = await app(engine)
+        await app.toggleStarSender(of: Self.id)
+        // The engine takes a blocked sender off the list.
+        engine.state.withLock { $0.starredSenders = [] }
+        await app.blockSender(of: Self.id)
+        #expect(app.starredSenders.isEmpty)
+    }
+
+    @Test func aBlockThatFailsHalfwayReadsTheListAgain() async {
+        let engine = FakeEngine()
+        let app = await app(engine)
+        await app.toggleStarSender(of: Self.id)
+        // Off the list already, then the move to Blocked is refused.
+        engine.state.withLock { $0.starredSenders = [] }
+        engine.fail("blockSender", with: .Failed(message: "No."))
+        await app.blockSender(of: Self.id)
+        #expect(app.starredSenders.isEmpty)
+    }
+
+    @Test func removingInSettingsCanBeUndoneThere() async throws {
+        let engine = FakeEngine()
+        let app = await app(engine)
+        await app.toggleStarSender(of: Self.id)
+        app.showsSettings = true
+        await app.removeStarredSender("mira@example.com")
+        #expect(app.starredSenders.isEmpty)
+        #expect(app.settingsToast?.text == "mira@example.com removed from starred senders")
+        try await undo(app)
+        #expect(app.starredSenders.map(\.address) == ["mira@example.com"])
+    }
+
+    // MARK: The Starred section
+
+    private var starred: [Nimbra.MailThread] {
+        (1...5).map { thread("s\($0)", starred: true) } + [thread("plain")]
+    }
+
+    private func shown(_ app: AppModel, keeping: Set<Nimbra.MailThread.ID> = []) -> [String] {
+        app.inboxLayout(starred, starredFirst: true, keeping: keeping).starred?.map(\.id.thread) ?? []
+    }
+
+    @Test func theSectionListsTheNewestThree() async {
+        let app = await app(threads: starred)
+        let layout = app.inboxLayout(starred, starredFirst: true)
+        #expect(shown(app) == ["s1", "s2", "s3"])
+        #expect(layout.hasMoreStarred)
+        #expect(layout.isStarredMarked)
+        #expect(layout.groups.flatMap(\.threads).map(\.id.thread) == ["plain"])
+    }
+
+    @Test func threeAndFewerHaveNoShowAll() async {
+        let app = await app()
+        let layout = app.inboxLayout(Array(starred.prefix(3)), starredFirst: true)
+        #expect(layout.starred?.count == 3)
+        #expect(!layout.hasMoreStarred)
+        #expect(layout.isStarredMarked)
+    }
+
+    @Test func theOpenAndPickedOnesStayListed() async {
+        let app = await app(threads: starred)
+        #expect(shown(app, keeping: [.init(account: "g1", thread: "s5")]) == ["s1", "s2", "s3", "s5"])
+        app.selection = ThreadSelection(key: Self.inbox, ids: [.init(account: "g1", thread: "s4")])
+        #expect(shown(app) == ["s1", "s2", "s3", "s4"])
+    }
+
+    @Test func offTheSectionIsAsBefore() async {
+        let app = await app(on: false, threads: starred)
+        let layout = app.inboxLayout(starred, starredFirst: true)
+        #expect(layout.starred?.count == 5)
+        #expect(!layout.hasMoreStarred)
+        #expect(!layout.isStarredMarked)
+    }
+
+    @Test func steppingAndSelectAllKeepToTheListed() async {
+        let app = await app(threads: starred)
+        app.deviceDefaults.set(InboxType.starredFirst.rawValue, forKey: InboxType.key)
+        #expect(app.readingOrder(in: .inbox).map(\.thread) == ["s1", "s2", "s3", "plain"])
+        let open = Nimbra.MailThread.ID(account: "g1", thread: "s5")
+        #expect(app.readingOrder(in: .inbox, current: open).map(\.thread) == ["s1", "s2", "s3", "s5", "plain"])
+        #expect(app.selectableThreads(in: Self.inbox).map(\.id.thread) == ["s1", "s2", "s3", "plain"])
+    }
+
+    @Test func theThreadColumnStepsOverTheHiddenOnes() async {
+        let app = await app(threads: starred)
+        app.deviceDefaults.set(InboxType.starredFirst.rawValue, forKey: InboxType.key)
+        let third = Nimbra.MailThread.ID(account: "g1", thread: "s3")
+        #expect(app.neighbours(of: third, in: .inbox).next?.thread == "plain")
+        let hidden = Nimbra.MailThread.ID(account: "g1", thread: "s5")
+        #expect(app.neighbours(of: hidden, in: .inbox).previous?.thread == "s3")
+    }
+
+    @Test func selectAllInTheFlatMailboxListTakesEveryThread() async {
+        let app = await app(threads: starred)
+        app.deviceDefaults.set(InboxType.starredFirst.rawValue, forKey: InboxType.key)
+        app.beginSelecting(in: Self.inbox, flat: true)
+        #expect(app.selectableThreads(in: Self.inbox).count == starred.count)
+    }
+
+    @Test func movingOutOfBlockedReadsTheListAgain() async {
+        let engine = FakeEngine()
+        let app = await app(engine)
+        // The engine stars the sender again on the way back.
+        engine.state.withLock { $0.starredSenders = [StarredSenderEntry(address: "mira@example.com", sinceMs: 0)] }
+        _ = await app.moveToInbox(Self.id)
+        #expect(app.isStarredSender("mira@example.com"))
+    }
+
+    @Test func showAllOpensStarredOfTheShownInbox() async {
+        let app = await app()
+        app.showAllStarred()
+        #expect(app.requestedList == .listing(ListingKey(account: "g1", mailbox: .starred)))
+    }
+
+    @Test func showAllFromAllInboxesOpensEveryAccountsStarred() async {
+        let engine = FakeEngine()
+        engine.state.withLock { $0.accounts = [Fixture.gmail, Fixture.imap] }
+        let app = await app(engine)
+        app.inboxMergesAccounts = true
+        app.showAllStarred()
+        #expect(app.requestedList == .listing(.every(.starred)))
+    }
+}

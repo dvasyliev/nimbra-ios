@@ -40,7 +40,9 @@ extension AppModel {
     /// the list with a row of their own, on either side of its row or its group's.
     func neighbours(of id: MailThread.ID, in choice: ListChoice) -> (previous: MailThread.ID?, next: MailThread.ID?) {
         guard let key = listingKey(choice) else { return (nil, nil) }
-        var rows = entries(in: key, threads: threads(in: choice))
+        // Nor to what the Starred section leaves to Show all.
+        let shown = choice == .inbox ? listedInInbox(threads(in: choice), keeping: [id]) : threads(in: choice)
+        var rows = entries(in: key, threads: shown)
         if let ref = openGroup, ref.key == key {
             let members = members(of: ref.sender, in: key, previous: groupRows[ref] ?? [])
             // The one left goes on in the list.

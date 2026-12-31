@@ -343,6 +343,10 @@ final class AppModel {
     var snoozes: [Account.ID: [SnoozedThread]] = [:]
     /// Each account's blocked addresses.
     var blockedSenders: [Account.ID: [String]] = [:]
+    /// The senders whose new mail gets a star, every account's (`AppModel+StarredSenders`).
+    var starredSenders: [StarredSenderEntry] = []
+    /// A list asked for from within one (the Starred section's Show all); the window goes there.
+    var requestedList: ListChoice?
     /// Each account's filters, in the order they run (`AppModel+Filters`); nil until read.
     var filters: [Account.ID: [MailFilter]] = [:]
     /// The accounts whose filters could not be read the last time: they may have some.

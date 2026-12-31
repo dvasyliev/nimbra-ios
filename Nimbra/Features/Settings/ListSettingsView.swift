@@ -36,6 +36,13 @@ struct ListSettingsView: View {
                 SettingsToggleRow(title: Text("Starred first"), icon: .star, isOn: Binding {
                     inboxType == .starredFirst
                 } set: { inboxType = $0 ? .starredFirst : .standard })
+                NavigationLink(value: SettingsRoute.starredSenders) {
+                    ListRow(Text("Starred senders"), icon: .star) {
+                        ListRowValue(app.preferences.starredSendersOn ? Text("On") : Text("Off"))
+                        ListRowChevron()
+                    }
+                }
+                .buttonStyle(.plain)
             }
             GroupFootnote("Replies sit together in one row. Off, the list shows each email on its own. Lists and search then need a connection.")
             GroupFootnote("Conversations with one person or service share one row.")

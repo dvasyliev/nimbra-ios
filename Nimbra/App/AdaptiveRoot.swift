@@ -33,6 +33,13 @@ struct AdaptiveRoot: View {
                 Color.bgList.ignoresSafeArea()
             }
         }
+        // Show all, under the Starred section: the Starred mailbox.
+        .onChange(of: app.requestedList) { _, list in
+            guard let list else { return }
+            app.requestedList = nil
+            app.endSelecting()
+            navigation.list = list
+        }
         // Search is an app-wide action, even with an empty inbox or when the layout changes.
         // Its own toast host: a thread opened from it shows the toast (Undo send) over its
         // action bar, as one opened in the tabs does (`ThreadToastHost`).
