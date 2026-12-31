@@ -168,9 +168,11 @@ struct SenderGroupSpacesTests {
         let (app, engine) = await started(spaces: false)
         let (pages, window) = try await openInEveryInbox(app, engine)
         defer { window.isHidden = true }
+        _ = await eventually({ engine.calls.contains("senderThreads o1 first") && !app.hasOlderMail(Self.ref) }, timeout: .seconds(15))
         #expect(engine.calls.contains("senderThreads o1 first"))
         #expect(!app.hasOlderMail(Self.ref))
         try await addAccount(app, engine)
+        _ = await eventually({ members(app).contains { $0.id == .init(account: "added", thread: "old") } }, timeout: .seconds(15))
         try await settle()
         #expect(pages.path == [.senderGroup(Self.ref)])
         #expect(members(app).contains { $0.id == .init(account: "added", thread: "old") })
@@ -244,9 +246,11 @@ struct SenderGroupSpacesTests {
         defer { window.isHidden = true }
         pages.path = [.senderGroup(ref)]
         try await settle()
+        _ = await eventually({ app.openGroup == ref }, timeout: .seconds(15))
         #expect(app.openGroup == ref)
         await app.switchSpace(work(app))
         try await settle()
+        _ = await eventually({ pages.path.isEmpty }, timeout: .seconds(15))
         #expect(app.inboxKey == ListingKey(account: "o1", mailbox: .inbox))
         #expect(pages.path.isEmpty)
     }
@@ -273,6 +277,7 @@ struct SenderGroupSpacesTests {
         let key = try #require(app.inboxKey)
         navigation.value.inboxPages = [.senderGroup(SenderGroupRef(key: key, sender: Self.shop))]
         try await settle()
+        _ = await eventually({ app.openGroup?.key == key }, timeout: .seconds(15))
         #expect(app.openGroup?.key == key)
         navigation.value.tab = .mailboxes
         try await settle()
@@ -281,6 +286,7 @@ struct SenderGroupSpacesTests {
         await app.switchSpace(home)
         try await settle()
         navigation.value.tab = .inbox
+        _ = await eventually({ navigation.value.inboxGroup == nil }, timeout: .seconds(15))
         try await settle()
         #expect(app.inboxKey == key)
         #expect(navigation.value.inboxGroup == nil)
@@ -303,6 +309,7 @@ struct SenderGroupSpacesTests {
         try await settle()
         navigation.value.inboxGroup = ref
         try await settle()
+        _ = await eventually({ app.openGroup == ref }, timeout: .seconds(15))
         #expect(app.openGroup == ref)
         navigation.value.tab = .mailboxes
         try await settle()
@@ -313,6 +320,7 @@ struct SenderGroupSpacesTests {
         try await settle()
         app.openGroup = nil
         navigation.value.tab = .inbox
+        _ = await eventually({ navigation.value.inboxGroup == nil }, timeout: .seconds(15))
         try await settle()
         #expect(app.inboxKey == ref.key)
         #expect(navigation.value.inboxGroup == nil)
@@ -328,9 +336,11 @@ struct SenderGroupSpacesTests {
         defer { window.isHidden = true }
         pages.path = [.senderGroup(ref)]
         try await settle()
+        _ = await eventually({ app.openGroup == ref }, timeout: .seconds(15))
         #expect(app.openGroup == ref)
         await app.setPreference(setting, !app.preferences[keyPath: setting])
         try await settle()
+        _ = await eventually({ pages.path.isEmpty && app.openGroup == nil }, timeout: .seconds(15))
         #expect(pages.path.isEmpty)
         #expect(app.openGroup == nil)
     }
@@ -365,6 +375,7 @@ struct SenderGroupSpacesTests {
         try await settle()
         // The open tab tapped: back in the list, where it was; tapped again: up.
         pages.reselections += 1
+        _ = await eventually({ pages.path.isEmpty }, timeout: .seconds(15))
         try await settle()
         #expect(pages.path.isEmpty)
         #expect(abs(list.contentOffset.y - 900) < 1)

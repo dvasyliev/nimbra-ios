@@ -214,6 +214,17 @@ struct SenderGroupingTests {
         #expect(app.thread(Nimbra.MailThread.ID(account: "g1", thread: "o1"))?.subject == "Subject o1")
     }
 
+    @Test func theCountStaysExactAtAMailCheck() async {
+        let (app, engine) = await started(next: "2")
+        engine.state.withLock { $0.more[Self.inbox] = self.older(["o1"]) }
+        await app.loadMore(Self.inbox)
+        #expect(!app.hasOlderMail(Self.ref))
+        engine.state.withLock { $0.fresh[Self.inbox]?.threads += self.older(["o1"]).threads }
+        await app.refreshInbox()
+        #expect(members(app).count == 3)
+        #expect(!app.hasOlderMail(Self.ref))
+    }
+
     @Test func anEmptyPageWaitsForAScroll() async {
         let (app, engine) = await started(next: "2")
         engine.state.withLock { state in

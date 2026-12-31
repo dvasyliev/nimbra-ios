@@ -46,6 +46,12 @@ New mail arrives at once through Nimbra's push server (`https://push.nimbra.me`,
 
 The simulator gets a sandbox token on Apple silicon; a device build needs the provisioning profile Xcode makes for the capabilities above.
 
+## Default mail app
+
+iOS lists Nimbra under Settings › Apps › Default Apps › Email only with the managed entitlement [`com.apple.developer.mail-client`](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.mail-client). Apple grants it on request: the developer account's Account Holder fills in [this form](https://developer.apple.com/contact/request/default-mail-client). `Info.plist` already declares the `mailto` scheme Apple asks for.
+
+Once it is granted, turn it on for the App ID `com.riangle.nimbra` and add it to `Nimbra/Nimbra.entitlements` as `true`. Not before: a device build can't be signed with an entitlement its provisioning profile doesn't have.
+
 ## Working on the engine
 
 To build the app against your own copy of [nimbra-core](https://github.com/nimbra-mail/core) instead of the release, clone it next to this repo, build its XCFramework (this needs Rust, through rustup) and switch to it:

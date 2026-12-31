@@ -40,7 +40,13 @@ struct ThreadView: View {
     @State private var revealedMiddle = false
     /// A tapped web link, waiting for the person to open it.
     @State private var link: LinkConfirmation?
+    /// Where the reader was last touched, and where the link's address points: the link
+    /// itself, or the middle of the page when it was opened without a touch (VoiceOver).
+    @State private var touch = LastTouch()
+    @State private var linkPlace: CGPoint?
     @State private var fullLink: LinkConfirmation?
+    /// A tapped phone number, waiting for the person to call or write to it.
+    @State private var phone: PhoneLink?
     @State private var readerHeight: CGFloat = .infinity
     /// A list's unsubscribe page, waiting for the person to open it.
     @State private var unsubscribePage: URL?
@@ -193,6 +199,9 @@ struct ThreadView: View {
             .coordinateSpace(.named(Self.content))
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { readerHeight = $0 }
+        .gesture(ReaderTouch { [touch] in touch.point = $0 })
+        // Behind the page, so it covers nothing for a touch or VoiceOver.
+        .background { linkAddress }
         // Scrolled past the subject's last line: it is under the top bar.
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > subjectBottom
@@ -245,16 +254,6 @@ struct ThreadView: View {
                 handle { await app.snooze(id, until: date, onlyIfNoReply: onlyIfNoReply) != nil }
             }
         }
-        .confirmationDialog(Text(verbatim: link?.title ?? ""), isPresented: isPresent($link), titleVisibility: .visible, presenting: link) { confirmation in
-            Button("Open Link") { openURL(confirmation.url) }
-            Button("Copy Link") { UIPasteboard.general.url = confirmation.url }
-            if confirmation.isShortened {
-                Button("Full Link") { fullLink = confirmation }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { confirmation in
-            Text(verbatim: confirmation.preview)
-        }
         .sheet(item: $fullLink) { confirmation in
             FullLinkSheet(url: confirmation.url) { openURL(confirmation.url) }
         }
@@ -284,6 +283,42 @@ struct ThreadView: View {
         }
         .task(id: id) { await app.open(id) }
         .onDisappear { AttachmentFiles.remove(for: id) }
+    }
+
+    /// The tapped link's address, on the link: the system points the dialog at the view it is
+    /// attached to, so it has one of its own. As tall as a line and as wide as the page
+    /// allows around the touch, it leaves no room beside it, where the dialog would cover
+    /// the link: only above or below.
+    private var linkAddress: some View {
+        GeometryReader { page in
+            let width = page.size.width
+            let place = linkPlace ?? CGPoint(x: width / 2, y: page.size.height / 2)
+            // Not nearer to an edge than this: the other side would have room for the dialog.
+            let edge = min(100, width / 2)
+            let x = min(max(place.x, edge), width - edge)
+            Color.clear
+                .frame(width: 2 * min(x, width - x), height: 28)
+                .confirmationDialog(Text(verbatim: link?.title ?? ""), isPresented: isPresent($link), titleVisibility: .visible, presenting: link) { confirmation in
+                    Button("Open Link") { openURL(confirmation.url) }
+                    Button("Copy Link") { UIPasteboard.general.url = confirmation.url }
+                    if confirmation.isShortened {
+                        Button("Full Link") { fullLink = confirmation }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: { confirmation in
+                    Text(verbatim: confirmation.preview)
+                }
+                // The number is in the button: a title would say it twice.
+                .confirmationDialog(Text(verbatim: phone?.number ?? ""), isPresented: isPresent($phone), titleVisibility: .hidden, presenting: phone) { phone in
+                    switch phone.action {
+                    case .call: Button("Call \(phone.number)") { openURL(phone.url) }
+                    case .message: Button("Message \(phone.number)") { openURL(phone.url) }
+                    }
+                    Button("Copy Number") { UIPasteboard.general.string = phone.number }
+                    Button("Cancel", role: .cancel) {}
+                }
+                .position(x: x, y: place.y)
+        }
     }
 
     // MARK: Gatekeeper
@@ -633,8 +668,8 @@ struct ThreadView: View {
         }
     }
 
-    /// A web link shows its address first; a mail link opens a new message; a link to an
-    /// email opens it here in Nimbra.
+    /// A web link shows its address first, and a phone link its number; a mail link opens a
+    /// new message; a link to an email opens it here in Nimbra.
     private func follow(_ url: URL, in thread: MailThread?) {
         if AppModel.isMessageLink(url) {
             app.openMessageLink(url)
@@ -643,6 +678,10 @@ struct ThreadView: View {
         guard MailNavigation.leavesApp(url) else { return }
         if url.scheme?.lowercased() == "mailto" {
             _ = app.openMailto(url)
+        } else if let number = PhoneLink(url) {
+            linkPlace = touch.point
+            phone = number
+            touch.point = nil
         } else {
             let confirmation = LinkConfirmation(
                 url: url, accessibility: dynamicTypeSize.isAccessibilitySize, availableHeight: readerHeight
@@ -650,8 +689,10 @@ struct ThreadView: View {
             if confirmation.opensFullLinkDirectly {
                 fullLink = confirmation
             } else {
+                linkPlace = touch.point
                 link = confirmation
             }
+            touch.point = nil
         }
     }
 
@@ -677,6 +718,11 @@ struct ThreadView: View {
     private func isPresent<Value>(_ value: Binding<Value?>) -> Binding<Bool> {
         Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
     }
+}
+
+/// Kept out of the view's state: a touch redraws nothing.
+private final class LastTouch {
+    var point: CGPoint?
 }
 
 /// A conversation reached from the one above or below comes in from that side; it only fades

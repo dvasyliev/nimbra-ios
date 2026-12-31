@@ -1,5 +1,6 @@
 import Foundation
 import NimbraCore
+import SwiftUI
 
 /// Reading: a thread's messages, from the device when it keeps them, else from the
 /// server; when it counts as read; its files and remote images. Search is
@@ -448,11 +449,14 @@ extension AppModel {
     /// (queued while offline). Refused, it is taken out again.
     func undo(_ removal: Removal) async {
         forgetLeft(removal.id)
-        for place in removal.places where listings[place.key]?.threads.contains(where: { $0.id == removal.id }) == false {
-            let threads = listings[place.key]?.threads ?? []
-            listings[place.key]?.threads.insert(place.thread, at: min(place.index, threads.count))
+        // The rows under it move down to make room.
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? .easeInOut(duration: 0.2) : .smooth(duration: 0.25)) {
+            for place in removal.places where listings[place.key]?.threads.contains(where: { $0.id == removal.id }) == false {
+                let threads = listings[place.key]?.threads ?? []
+                listings[place.key]?.threads.insert(place.thread, at: min(place.index, threads.count))
+            }
+            giveBack(removal.found)
         }
-        giveBack(removal.found)
         if await act(removal.id, removal.inverse) == nil {
             remove(removal.id)
         } else {

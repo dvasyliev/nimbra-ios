@@ -76,6 +76,7 @@ struct SearchView: View {
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(for: MailThread.ID.self) { ThreadReader(id: $0, source: .search) }
         }
+        .presentationDragIndicator(.visible)
         .environment(\.barSubject, barSubject)
         .overlay(alignment: .top) { BarSubjectRow(bar: barSubject) }
         .quickLookPreview($previewURL)

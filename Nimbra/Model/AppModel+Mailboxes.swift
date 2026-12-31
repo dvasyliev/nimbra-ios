@@ -195,13 +195,21 @@ extension AppModel {
         let names = labelNames(key.account)
         var listing = listings[key] ?? Listing()
         let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
-        listing.threads = keepingOutLeft(threads, in: key, fresh: true)
-        if !listing.isFresh || listing.nextPage == nil { listing.nextPage = page.nextPage }
+        let shown = keepingOutLeft(threads, in: key, fresh: true)
+        if !listing.isFresh || !Self.endsAlike(shown, as: listing.threads) { listing.nextPage = page.nextPage }
+        listing.threads = shown
         listing.isFresh = true
         listings[key] = listing
         if isInbox { publishInbox(key.account, threads: threads, hasMore: page.nextPage != nil, revision: revision, generation: space) }
         askAttachmentFlags(key)
         await inboxRefreshed(key, answers: answers)
+    }
+
+    /// Whether `rows`, a list brought up to date, still end where `listed` does: none went,
+    /// and none came after the last. Listed afresh, a mailbox keeps its first page alone.
+    nonisolated private static func endsAlike(_ rows: [MailThread], as listed: [MailThread]) -> Bool {
+        let had = Set(listed.map(\.id))
+        return had.isSubset(of: rows.map(\.id)) && rows.last.map { had.contains($0.id) } ?? true
     }
 
     /// The next page of a mailbox, kept after what is listed. Network.

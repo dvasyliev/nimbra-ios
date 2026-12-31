@@ -18,7 +18,7 @@ struct SearchResultRow: View {
         // Mail in the inbox says so: with no label at all, it is archived.
         let place = thread.place ?? (app.isListedInInbox(id) ? .inbox : .done)
         let swipes = ThreadSwipes.row(
-            thread, in: place, swipes: swipeSettings.swipes, app: app,
+            thread, in: place, swipes: swipeSettings.swipes, app: app, keepsMoved: true,
             snooze: { snoozing = id }, deleteForever: { deleting = id }
         )
         NavigationLink(value: id) {

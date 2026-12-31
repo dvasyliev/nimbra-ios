@@ -19,9 +19,11 @@ enum ThreadSwipes {
     }
 
     /// The swipes of `thread`'s row in `mailbox`. `snooze` opens the Snooze sheet and
-    /// `deleteForever` asks first, both the list's.
+    /// `deleteForever` asks first, both the list's. `keepsMoved`: the list keeps a thread
+    /// moved to the inbox (Search).
     static func row(
         _ thread: MailThread, in mailbox: Mailbox, swipes: Swipes, app: AppModel,
+        keepsMoved: Bool = false,
         snooze: @escaping () -> Void, deleteForever: @escaping () -> Void = {}
     ) -> Row {
         func kinds(_ right: Bool) -> [SwipeButtonKind] {
@@ -30,7 +32,7 @@ enum ThreadSwipes {
         let leading = kinds(true)
         let trailing = kinds(false)
         let action = { (kind: SwipeButtonKind) in
-            Self.action(kind, id: thread.id, app: app, snooze: snooze, deleteForever: deleteForever)
+            Self.action(kind, id: thread.id, app: app, keepsMoved: keepsMoved, snooze: snooze, deleteForever: deleteForever)
         }
         return Row(
             leading: leading.map(action),
@@ -42,22 +44,22 @@ enum ThreadSwipes {
 
     /// One button: the word under its icon, and its full name for VoiceOver, as the Mac's.
     static func action(
-        _ kind: SwipeButtonKind, id: MailThread.ID, app: AppModel,
+        _ kind: SwipeButtonKind, id: MailThread.ID, app: AppModel, keepsMoved: Bool = false,
         snooze: @escaping () -> Void, deleteForever: @escaping () -> Void
     ) -> SwipeAction {
         switch kind {
         case .done:
-            SwipeAction(id: "done", icon: .done, title: "Done", accessibilityName: "Mark done", role: .done) {
+            SwipeAction(id: "done", icon: .done, title: "Done", accessibilityName: "Mark done", role: .done, leaves: true) {
                 Task { await app.markDoneFromThread(id) }
             }
         case .moveToInbox:
-            SwipeAction(id: "inbox", icon: .inbox, title: "Inbox", accessibilityName: "Move to inbox", role: .done) {
+            SwipeAction(id: "inbox", icon: .inbox, title: "Inbox", accessibilityName: "Move to inbox", role: .done, leaves: !keepsMoved) {
                 Task { await app.moveToInbox(id) }
             }
         case .snooze:
             SwipeAction(id: "snooze", icon: .clock, title: "Snooze", accessibilityName: "Snooze…", role: .snooze, run: snooze)
         case .trash:
-            SwipeAction(id: "trash", icon: .trash, title: "Trash", accessibilityName: "Move to trash", role: .destructive) {
+            SwipeAction(id: "trash", icon: .trash, title: "Trash", accessibilityName: "Move to trash", role: .destructive, leaves: true) {
                 Task { await app.trash(id) }
             }
         case .deleteForever:
