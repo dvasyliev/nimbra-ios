@@ -130,6 +130,7 @@ struct ComposeView: View {
                     }
             }
             .presentationBackground(Color.surfaceRaised)
+            .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $templates.isSearching, onDismiss: afterTemplateSearch) {
             TemplatesSearch(canSave: composer.isWritten, save: saveAsTemplate) { template in
@@ -455,6 +456,7 @@ struct ComposeView: View {
                             }
                         }
                 }
+                .presentationDragIndicator(.visible)
             }
     }
 

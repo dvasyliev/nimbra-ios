@@ -62,7 +62,7 @@ struct ReadingTests {
 
     // MARK: Where the mail view may go
 
-    @Test func onlyNimbrasDocumentLoadsAndOnlyTappedWebOrMailLinksLeave() throws {
+    @Test func onlyNimbrasDocumentLoadsAndOnlyTappedWebMailOrPhoneLinksLeave() throws {
         let blank = URL(string: "about:blank")
         let web = try #require(URL(string: "https://example.com/a"))
         let mail = try #require(URL(string: "mailto:a@example.com"))
@@ -71,6 +71,11 @@ struct ReadingTests {
         #expect(MailNavigation.decide(blank, tapped: false, mainFrame: true, pendingLoads: 0) == .cancel)
         #expect(MailNavigation.decide(web, tapped: true, mainFrame: true, pendingLoads: 0) == .open(web))
         #expect(MailNavigation.decide(mail, tapped: true, mainFrame: true, pendingLoads: 0) == .open(mail))
+        // A phone number too, and never by itself.
+        let phone = try #require(URL(string: "tel:+33123456789"))
+        #expect(MailNavigation.decide(phone, tapped: true, mainFrame: true, pendingLoads: 0) == .open(phone))
+        #expect(MailNavigation.decide(phone, tapped: false, mainFrame: true, pendingLoads: 0) == .cancel)
+        #expect(MailNavigation.decide(phone, tapped: false, mainFrame: false, pendingLoads: 0) == .cancel)
         // An email in Nimbra opens when it is tapped, and never leaves the app.
         let email = URL(string: "nimbra://message/a@x.test")!
         #expect(MailNavigation.decide(email, tapped: true, mainFrame: true, pendingLoads: 0) == .open(email))
@@ -79,7 +84,7 @@ struct ReadingTests {
         // What the mail starts by itself (a meta refresh, a frame) goes nowhere.
         #expect(MailNavigation.decide(web, tapped: false, mainFrame: true, pendingLoads: 1) == .cancel)
         #expect(MailNavigation.decide(web, tapped: false, mainFrame: false, pendingLoads: 0) == .cancel)
-        for link in ["javascript:alert(1)", "file:///etc/hosts", "data:text/html,hi", "tel:123", "nimbra-image:https://a.example/x", "https://"] {
+        for link in ["javascript:alert(1)", "file:///etc/hosts", "data:text/html,hi", "tel:*21*0123456789%23", "facetime:+33123456789", "nimbra-image:https://a.example/x", "https://"] {
             #expect(MailNavigation.decide(URL(string: link), tapped: true, mainFrame: true, pendingLoads: 0) == .cancel, "\(link)")
         }
         #expect(MailNavigation.decide(nil, tapped: true, mainFrame: true, pendingLoads: 1) == .cancel)
