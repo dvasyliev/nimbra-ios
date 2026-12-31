@@ -126,6 +126,14 @@ extension AppModel {
         return threads.filter { !$0.isStarred || shown.contains($0.id) }
     }
 
+    /// The Inbox's rows in the order it shows them: the Starred section, then the rest.
+    func asInInbox(_ rows: [ListEntry]) -> [ListEntry] {
+        let starredFirst = deviceDefaults.string(forKey: InboxType.key) == InboxType.starredFirst.rawValue
+        let layout = ThreadGroup.inbox(rows.map(\.thread), starredFirst: starredFirst)
+        let byID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return ((layout.starred ?? []) + layout.groups.flatMap(\.threads)).compactMap { byID[$0.id] }
+    }
+
     /// The starred conversation that moves up into the Starred section once `id`, one of
     /// those it lists, leaves; none otherwise.
     func movingUp(after id: MailThread.ID, in choice: ListChoice) -> Set<MailThread.ID> {

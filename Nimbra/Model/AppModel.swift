@@ -206,6 +206,8 @@ final class AppModel {
 
     /// Threads picked in a list to act on together, while selecting (`AppModel+Selection`).
     var selection: ThreadSelection?
+    /// The conversation open beside the Inbox, which the Starred section keeps listed.
+    var openInList: MailThread.ID?
     /// Actions on many conversations, one after another: the last one started
     /// (`AppModel+BulkActions`).
     @ObservationIgnored var bulkTail: Task<Void, Never>?

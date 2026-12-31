@@ -72,6 +72,8 @@ struct ThreadSections: View {
         .snoozesThread($snoozing, app: app)
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .sortsSender($sorting)
+        // Select all takes it too.
+        .onChange(of: selectedThread.flatMap(\.self), initial: true) { _, open in app.openInList = open }
         #if DEBUG
         // `-SwipeDemo leading|trailing|full`: the first row opens its swipe, for screenshots.
         .onAppear {

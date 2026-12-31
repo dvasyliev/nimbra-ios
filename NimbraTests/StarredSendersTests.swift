@@ -11,11 +11,11 @@ struct StarredSendersTests {
     private static let inbox = ListingKey(account: "g1", mailbox: .inbox)
 
     private func thread(
-        _ thread: String = "t1", from email: String = "Mira@Example.com", starred: Bool = false
+        _ thread: String = "t1", from email: String = "Mira@Example.com", starred: Bool = false, date: Date = .now
     ) -> Nimbra.MailThread {
         Nimbra.MailThread(
             id: .init(account: "g1", thread: thread), subject: thread, sender: Person(name: "Mira", email: email),
-            snippet: "", date: .now, messageCount: 1, isStarred: starred
+            snippet: "", date: date, messageCount: 1, isStarred: starred
         )
     }
 
@@ -357,6 +357,51 @@ struct StarredSendersTests {
         app.beginSelecting(in: .inbox)
         await app.selectAll()
         #expect(app.selectedThreads.map(\.id.thread) == ["s1", "s2", "s3", "plain"])
+    }
+
+    @Test func theThreadColumnGoesInTheOrderShown() async {
+        // Starred a b c d, and x between c and d by date: d is left to Show all.
+        let mixed = ["a", "b", "c", "x", "d"].enumerated().map {
+            thread($1, starred: $1 != "x", date: .now.addingTimeInterval(TimeInterval(-$0)))
+        }
+        let id = { (name: String) in Nimbra.MailThread.ID(account: "g1", thread: name) }
+        for on in [true, false] {
+            let app = await app(on: on, threads: mixed)
+            app.deviceDefaults.set(InboxType.starredFirst.rawValue, forKey: InboxType.key)
+            // Off, as before.
+            #expect(app.neighbours(of: id("c"), in: .inbox).next == id("x"))
+            guard on else { continue }
+            #expect(app.following(id("c"), in: .inbox) == id("d"))
+            #expect(app.nextAfterHandling(id("c"), in: .inbox, next: id("x")) == id("d"))
+            #expect(app.neighbours(of: id("d"), in: .inbox).next == id("x"))
+            #expect(app.neighbours(of: id("x"), in: .inbox).previous == id("c"))
+        }
+    }
+
+    @Test func steppingOverAGroupKeepsToTheStarredSectionFirst() async {
+        let rows = [("a", true), ("g1", false), ("g2", false), ("x", false), ("b", true)].enumerated().map {
+            thread(
+                $1.0, from: $1.0.hasPrefix("g") ? "shop@example.com" : "\($1.0)@example.com", starred: $1.1,
+                date: .now.addingTimeInterval(TimeInterval(-$0)))
+        }
+        let id = { (name: String) in Nimbra.MailThread.ID(account: "g1", thread: name) }
+        let engine = FakeEngine()
+        engine.state.withLock { $0.preferences.groupBySender = true }
+        let app = await app(engine, threads: rows)
+        app.deviceDefaults.set(InboxType.starredFirst.rawValue, forKey: InboxType.key)
+        #expect(app.entries(in: Self.inbox, threads: rows).map(\.threads.count) == [1, 2, 1, 1])
+        #expect(app.neighbours(of: id("a"), in: .inbox).next == id("b"))
+        #expect(app.following(id("a"), in: .inbox) == id("b"))
+        #expect(app.neighbours(of: id("x"), in: .inbox).previous == id("b"))
+    }
+
+    @Test func selectAllTakesTheOpenOneListedPastTheThree() async {
+        let app = await app(threads: starred)
+        app.deviceDefaults.set(InboxType.starredFirst.rawValue, forKey: InboxType.key)
+        app.openInList = .init(account: "g1", thread: "s5")
+        app.beginSelecting(in: .inbox)
+        await app.selectAll()
+        #expect(app.selectedThreads.map(\.id.thread) == ["s1", "s2", "s3", "s5", "plain"])
     }
 
     // MARK: A check that found changes

@@ -26,7 +26,7 @@ extension AppModel {
         }
         // Nor what the Starred section leaves to Show all.
         let isFlat = selection?.key == key && selection?.isFlat == true
-        return key == inboxKey && !isFlat ? listedInInbox(listed) : listed
+        return key == inboxKey && !isFlat ? listedInInbox(listed, keeping: Set([openInList].compactMap(\.self))) : listed
     }
 
     /// What is picked and still listed, in the list's order.
