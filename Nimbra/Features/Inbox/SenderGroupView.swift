@@ -96,6 +96,9 @@ struct SenderGroupView: View {
         .onScrollPhaseChange { _, phase in
             if phase == .interacting, endShows { app.wakeOlderMail(ref) }
         }
+        .onChange(of: isBackOnline) { _, isBack in
+            if isBack { app.wakeOlderMail(ref) }
+        }
         .snoozesThread($snoozing, app: app)
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .deletesForever($deleting)
@@ -151,6 +154,9 @@ struct SenderGroupView: View {
             }
         }
     }
+
+    /// The search stopped offline, and the connection is there again.
+    private var isBackOnline: Bool { !app.isOffline && app.groupSearches[ref]?.isOffline == true }
 
     /// Offline, or every account resting: nothing more is coming by itself.
     private var isStalled: Bool {

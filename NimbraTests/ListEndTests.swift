@@ -133,4 +133,51 @@ struct ListEndTests {
         try await settle()
         #expect(pagesAsked(engine) == 2)
     }
+
+    // MARK: An open group
+
+    /// A group of two alone on screen, its end showing, whose search for older mail failed
+    /// offline. The answer that waits brings one more and is the last.
+    private func openGroupOffline() async throws -> (AppModel, FakeEngine, SenderGroupRef, UIWindow) {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let key = ListingKey(account: "g1", mailbox: .inbox)
+        let shop = "news@shop.example.com"
+        engine.state.withLock { state in
+            state.fresh[key] = ThreadPage(threads: [Fixture.row("s2", at: 40, from: shop), Fixture.row("s1", at: 20, from: shop)], nextPage: "2")
+            state.senderPages["g1 first"] = ThreadPage(threads: [Fixture.row("o1", at: 10, from: shop)], nextPage: nil)
+            state.preferences.groupBySender = true
+            state.failures["senderThreads"] = (.Offline, 2)
+        }
+        let app = Fixture.app(engine)
+        await app.start()
+        await app.refresh(key)
+        let ref = SenderGroupRef(key: key, sender: shop)
+        let window = try shown(NavigationStack { SenderGroupView(ref: ref) }.environment(app))
+        try await settle()
+        #expect(app.groupSearches[ref]?.isOffline == true)
+        return (app, engine, ref, window)
+    }
+
+    private func searches(_ engine: FakeEngine) -> Int {
+        engine.calls.count { $0.hasPrefix("senderThreads") }
+    }
+
+    @Test func anOpenGroupAsksAgainOnceBackOnline() async throws {
+        let (app, engine, ref, window) = try await openGroupOffline()
+        defer { window.isHidden = true }
+        // Not while offline.
+        for _ in 0..<2 { try await settle() }
+        #expect(searches(engine) == 1)
+        // Back, and gone again as it asks: once more, and no further.
+        await app.refresh(ref.key)
+        for _ in 0..<2 { try await settle() }
+        #expect(searches(engine) == 2)
+        #expect(app.isOffline)
+        #expect(app.groupSearches[ref]?.isOffline == true)
+        await app.refresh(ref.key)
+        try await settle()
+        #expect(searches(engine) == 3)
+        #expect(app.groupSearches[ref]?.isOffline == false)
+        #expect(app.members(of: ref.sender, in: ref.key, previous: []).map(\.id.thread) == ["s2", "s1", "o1"])
+    }
 }
