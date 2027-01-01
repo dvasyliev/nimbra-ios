@@ -15630,6 +15630,155 @@
         }
       }
     },
+    "Auto-star selected senders" : {
+      "comment" : "Settings › Lists and swipes › Starred senders: the switch.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybraným odesílatelům automaticky hvězdičku"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stjernemarker valgte afsendere automatisk"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgewählte Absender automatisch mit Stern markieren"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτόματο αστέρι σε επιλεγμένους αποστολείς"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destacar automáticamente a remitentes elegidos"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tähditä valitut lähettäjät automaattisesti"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivre automatiquement les expéditeurs choisis"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiválasztott feladók automatikus csillagozása"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi stella automatica ai mittenti scelti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択した差出人に自動でスターを付ける"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 보낸 사람 자동 별표"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stjernemerk valgte avsendere automatisk"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gekozen afzenders automatisch van ster voorzien"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatyczna gwiazdka dla wybranych nadawców"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcar remetentes escolhidos com estrela automaticamente"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcar remetentes escolhidos com estrela automaticamente"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stea automată pentru expeditorii aleși"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоматическая звёздочка для выбранных отправителей"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yll automatik për dërguesit e zgjedhur"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stjärnmärk valda avsändare automatiskt"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçili gönderenlere otomatik yıldız ekle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоматична зірочка для вибраних відправників"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动为所选发件人加星标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動為所選寄件人加星號"
+          }
+        }
+      }
+    },
     "Collapse starred emails" : {
       "comment" : "Settings › Lists and swipes: the switch that cuts the Inbox's Starred section to its newest.",
       "localizations" : {
@@ -15779,7 +15928,7 @@
         }
       }
     },
-    "New mail from these people gets a star." : {
+    "New mail from the people you pick gets a star." : {
       "comment" : "Settings › Lists and swipes › Starred senders: under the switch.",
       "localizations" : {
         "cs" : {
@@ -15911,7 +16060,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нові листи від цих людей отримують зірочку."
+            "value" : "Нові листи від вибраних вами людей отримують зірочку."
           }
         },
         "zh-Hans" : {

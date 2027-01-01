@@ -13,9 +13,9 @@ struct StarredSendersView: View {
         let senders = app.starredSenders
         SettingsScreen(title: Text("Starred senders")) {
             GroupCard {
-                SettingsToggleRow(title: Text("Starred senders"), divider: false, isOn: app.preference(\.starredSendersOn))
+                SettingsToggleRow(title: Text("Auto-star selected senders"), divider: false, isOn: app.preference(\.starredSendersOn))
             }
-            GroupFootnote("New mail from these people gets a star.")
+            GroupFootnote("New mail from the people you pick gets a star.")
 
             if app.preferences.starredSendersOn && inboxType != .starredFirst {
                 GroupCard {
