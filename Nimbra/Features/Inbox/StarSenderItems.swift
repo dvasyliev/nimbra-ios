@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Star and Stop starring, by address, for a conversation's senders (Settings › Lists and swipes ›
-/// Starred senders). Nothing where it is not offered.
+/// Star). Nothing where it is not offered.
 struct StarSenderItems: View {
     let id: MailThread.ID
     /// Only these; nil for each of the conversation's (`starrableSenders`).

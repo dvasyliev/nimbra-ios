@@ -1,38 +1,15 @@
 import SwiftUI
 
-/// 08 · Settings · Lists and swipes · Starred senders: the switch, and the senders whose new mail
-/// gets a star. Swiped away, one is taken off the list, with Undo; its stars stay. With
-/// Starred first off, it says so and can turn it on.
+/// 08 · Settings · Lists and swipes · Starred sender list: the senders whose new mail gets a
+/// star. Swiped away, one is taken off the list, with Undo; its stars stay.
 struct StarredSendersView: View {
     @Environment(AppModel.self) private var app
-    @AppStorage(InboxType.key) private var inboxType = InboxType.standard
     /// The row swiped open, by address.
     @State private var openRow: String?
 
     var body: some View {
         let senders = app.starredSenders
         SettingsScreen(title: Text("Starred senders")) {
-            GroupCard {
-                SettingsToggleRow(title: Text("Auto-star selected senders"), divider: false, isOn: app.preference(\.starredSendersOn))
-            }
-            GroupFootnote("New mail from the people you pick gets a star.")
-
-            if app.preferences.starredSendersOn && inboxType != .starredFirst {
-                GroupCard {
-                    note(
-                        Text("Starred first is off"), color: .textPrimary,
-                        Text("Turn it on to see their mail in its own section at the top of the inbox.")
-                    )
-                    Button {
-                        inboxType = .starredFirst
-                    } label: {
-                        ListRow(Text("Turn on"), titleColor: .accent)
-                    }
-                    .buttonStyle(.plain)
-                }
-                Spacer().frame(height: 8)
-            }
-
             GroupCard {
                 if senders.isEmpty {
                     note(
@@ -60,6 +37,7 @@ struct StarredSendersView: View {
                     }
                 }
             }
+            GroupFootnote("New mail from the people you pick gets a star.")
         }
         .task { await app.loadPreferences() }
     }
