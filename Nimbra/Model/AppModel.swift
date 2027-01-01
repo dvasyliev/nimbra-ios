@@ -349,6 +349,8 @@ final class AppModel {
     var starredSenders: [StarredSenderEntry] = []
     /// A list asked for from within one (the Starred section's Show all); the window goes there.
     var requestedList: ListChoice?
+    /// The Starred list Show all opened from under the Unread filter, which it keeps.
+    var unreadStarred: ListingKey?
     /// Each account's filters, in the order they run (`AppModel+Filters`); nil until read.
     var filters: [Account.ID: [MailFilter]] = [:]
     /// The accounts whose filters could not be read the last time: they may have some.

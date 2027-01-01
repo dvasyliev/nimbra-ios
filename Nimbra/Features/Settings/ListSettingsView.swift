@@ -36,6 +36,14 @@ struct ListSettingsView: View {
                 SettingsToggleRow(title: Text("Starred first"), icon: .star, isOn: Binding {
                     inboxType == .starredFirst
                 } set: { inboxType = $0 ? .starredFirst : .standard })
+                // Only Starred first has a section to cut.
+                if inboxType == .starredFirst {
+                    SettingsToggleRow(
+                        title: Text("Collapse starred emails"), icon: .star,
+                        detail: Text("Only the newest show, with Show all for the rest. Off, the section lists every one."),
+                        isOn: app.preference(\.collapseStarred)
+                    )
+                }
                 NavigationLink(value: SettingsRoute.starredSenders) {
                     ListRow(Text("Starred senders"), icon: .star) {
                         ListRowValue(app.preferences.starredSendersOn ? Text("On") : Text("Off"))

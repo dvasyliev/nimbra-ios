@@ -17,7 +17,7 @@ extension AppModel {
     func threads(in choice: ListChoice) -> [MailThread] {
         switch choice {
         case .inbox: inboxFilter.apply(inboxThreads)
-        case .listing(let key): listings[key]?.threads ?? []
+        case .listing(let key): shownThreads(in: key)
         case .scheduled, .templates: []
         }
     }
@@ -52,8 +52,8 @@ extension AppModel {
         // Nor to what the Starred section leaves to Show all.
         let shown = choice == .inbox ? listedInInbox(threads(in: choice), keeping: keeping.union([id])) : threads(in: choice)
         var rows = entries(in: key, threads: shown)
-        // Starred senders: the Starred section's rows come first, as on screen.
-        if choice == .inbox, preferences.starredSendersOn { rows = asInInbox(rows) }
+        // Starred senders, or a section cut short: the Starred rows come first, as on screen.
+        if choice == .inbox, preferences.starredSendersOn || preferences.collapseStarred { rows = asInInbox(rows) }
         if let ref = openGroup, ref.key == key {
             let members = members(of: ref.sender, in: key, previous: groupRows[ref] ?? [])
             // The one left goes on in the list.

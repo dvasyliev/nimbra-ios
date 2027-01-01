@@ -2,10 +2,11 @@ import Foundation
 import NimbraCore
 
 /// Starred senders (Settings › Lists and swipes), as the Mac's: Star sender and Stop starring
-/// sender with their Undo, and the Starred section that lists the newest only. New mail is
+/// sender with their Undo, and the Starred section, which Collapse starred emails cuts to
+/// the newest. New mail is
 /// starred by the engine, which also takes a blocked sender off the list.
 extension AppModel {
-    /// The Starred section's newest conversations listed, with Starred senders on.
+    /// The Starred section's newest conversations listed, with Collapse starred emails on.
     nonisolated static let starredShown = 3
     /// The engine's most senders on the list.
     nonisolated static let mostStarredSenders = 500
@@ -104,11 +105,13 @@ extension AppModel {
     // MARK: The Starred section
 
     /// The Inbox as it lists (`ThreadGroup.inbox`): with Starred senders on, the Starred
-    /// section has the newest only, and the open (`keeping`) and picked conversations.
+    /// section has a ground of its own; with Collapse starred emails on, it has the newest
+    /// only, and the open (`keeping`) and picked conversations.
     func inboxLayout(_ threads: [MailThread], starredFirst: Bool, keeping: Set<MailThread.ID> = []) -> InboxLayout {
         var layout = ThreadGroup.inbox(threads, starredFirst: starredFirst)
-        guard preferences.starredSendersOn, let starred = layout.starred else { return layout }
-        layout.isStarredMarked = true
+        guard let starred = layout.starred else { return layout }
+        layout.isStarredMarked = preferences.starredSendersOn
+        guard preferences.collapseStarred else { return layout }
         layout.hasMoreStarred = starred.count > Self.starredShown
         let picked = selection?.key == inboxKey ? selection?.ids ?? [] : []
         layout.starred = starred.enumerated().filter { index, thread in
@@ -138,7 +141,7 @@ extension AppModel {
     /// those it lists, leaves; none otherwise.
     func movingUp(after id: MailThread.ID, in choice: ListChoice) -> Set<MailThread.ID> {
         let starredFirst = deviceDefaults.string(forKey: InboxType.key) == InboxType.starredFirst.rawValue
-        guard choice == .inbox, preferences.starredSendersOn,
+        guard choice == .inbox, preferences.collapseStarred,
               let starred = ThreadGroup.inbox(threads(in: choice), starredFirst: starredFirst).starred,
               starred.prefix(Self.starredShown).contains(where: { $0.id == id })
         else { return [] }
@@ -148,6 +151,8 @@ extension AppModel {
     /// Show all under the Starred section: the Starred mailbox, of the inbox shown.
     func showAllStarred() {
         guard let key = inboxKey else { return }
-        requestedList = .listing(key.isEveryAccount ? .every(.starred) : ListingKey(account: key.account, mailbox: .starred))
+        let starred = key.isEveryAccount ? .every(.starred) : ListingKey(account: key.account, mailbox: .starred)
+        unreadStarred = inboxFilter == .unread ? starred : nil
+        requestedList = .listing(starred)
     }
 }

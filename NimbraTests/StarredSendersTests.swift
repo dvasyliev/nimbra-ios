@@ -4,7 +4,7 @@ import Testing
 @testable import Nimbra
 
 /// Starred senders: Star sender and Stop starring sender with their Undo, and the Starred
-/// section that lists the newest three.
+/// section that, with Collapse starred emails on, lists the newest three.
 @MainActor
 struct StarredSendersTests {
     private static let id = Nimbra.MailThread.ID(account: "g1", thread: "t1")
@@ -20,11 +20,13 @@ struct StarredSendersTests {
     }
 
     private func app(
-        _ engine: FakeEngine = FakeEngine(), on: Bool = true, threads: [Nimbra.MailThread]? = nil
+        _ engine: FakeEngine = FakeEngine(), on: Bool = true, collapse: Bool? = nil, threads: [Nimbra.MailThread]? = nil
     ) async -> AppModel {
         engine.state.withLock { state in
             if state.accounts.isEmpty { state.accounts = [Fixture.gmail] }
             state.preferences.starredSendersOn = on
+            // The section cut to its newest, which most of these tests are about.
+            state.preferences.collapseStarred = collapse ?? on
         }
         let app = Fixture.app(engine)
         await app.reloadAccounts()
@@ -285,6 +287,62 @@ struct StarredSendersTests {
         #expect(layout.starred?.count == 5)
         #expect(!layout.hasMoreStarred)
         #expect(!layout.isStarredMarked)
+    }
+
+    @Test func withoutCollapseTheSectionListsEveryOne() async {
+        let app = await app(collapse: false, threads: starred)
+        let layout = app.inboxLayout(starred, starredFirst: true)
+        #expect(layout.starred?.count == 5)
+        #expect(!layout.hasMoreStarred)
+        #expect(layout.isStarredMarked)
+    }
+
+    @Test func collapseCutsTheSectionWithoutStarredSenders() async {
+        let app = await app(on: false, collapse: true, threads: starred)
+        let layout = app.inboxLayout(starred, starredFirst: true)
+        #expect(layout.starred?.map(\.id.thread) == ["s1", "s2", "s3"])
+        #expect(layout.hasMoreStarred)
+        #expect(!layout.isStarredMarked)
+    }
+
+    @Test func collapsedWithoutStarredSendersSteppingGoesAsShown() async {
+        // A plain one dated between the starred: on screen it is under them.
+        let rows = [thread("s1", starred: true), thread("plain"), thread("s2", starred: true)]
+        let app = await app(on: false, collapse: true, threads: rows)
+        app.deviceDefaults.set(InboxType.starredFirst.rawValue, forKey: InboxType.key)
+        #expect(app.neighbours(of: rows[0].id, in: .inbox).next == rows[2].id)
+    }
+
+    @Test func showAllUnderUnreadKeepsTheFilter() async {
+        var rows = starred
+        rows[1].isUnread = true
+        rows[4].isUnread = true
+        let app = await app(threads: rows)
+        let key = ListingKey(account: "g1", mailbox: .starred)
+        app.listings[key] = Listing(threads: Array(rows.prefix(5)))
+        app.inboxFilter = .unread
+        app.showAllStarred()
+        #expect(app.requestedList == .listing(key))
+        #expect(app.threads(in: .listing(key)).map(\.id.thread) == ["s2", "s5"])
+        #expect(app.shownThreads(in: key).map(\.id.thread) == ["s2", "s5"])
+    }
+
+    @Test func underUnreadTheSectionStaysCutAndShowAllWithoutItFiltersNothing() async {
+        let rows = starred.map { row in
+            var row = row
+            row.isUnread = row.id.thread != "s1"
+            return row
+        }
+        let app = await app(threads: rows)
+        let key = ListingKey(account: "g1", mailbox: .starred)
+        app.listings[key] = Listing(threads: Array(rows.prefix(5)))
+        app.inboxFilter = .unread
+        let layout = app.inboxLayout(app.threads(in: .inbox), starredFirst: true)
+        #expect(layout.starred?.map(\.id.thread) == ["s2", "s3", "s4"])
+        app.inboxFilter = .all
+        app.showAllStarred()
+        app.inboxFilter = .unread
+        #expect(app.threads(in: .listing(key)).count == 5)
     }
 
     @Test func steppingAndSelectAllKeepToTheListed() async {

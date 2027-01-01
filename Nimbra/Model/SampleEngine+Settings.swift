@@ -14,6 +14,7 @@ nonisolated struct SampleSettings {
         if DemoLaunch.bool("NotifyAllFolders") { preferences.notifyAllFolders = true }
         if DemoLaunch.bool("GroupBySender") { preferences.groupBySender = true }
         if DemoLaunch.string("StarredSenders") != nil { preferences.starredSendersOn = true }
+        if DemoLaunch.bool("CollapseStarred") { preferences.collapseStarred = true }
         return preferences
     }()
     var signatures: [SignatureInfo] = [

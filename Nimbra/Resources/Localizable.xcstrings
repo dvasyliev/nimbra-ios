@@ -15630,6 +15630,155 @@
         }
       }
     },
+    "Collapse starred emails" : {
+      "comment" : "Settings › Lists and swipes: the switch that cuts the Inbox's Starred section to its newest.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sbalit zprávy s hvězdičkou"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold stjernemarkerede mails sammen"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markierte E-Mails einklappen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σύμπτυξη μηνυμάτων με αστέρι"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraer los correos destacados"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiivistä tähdelliset viestit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduire les messages suivis"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csillagozott levelek összecsukása"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprimi le email Speciali"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スター付きメールを折りたたむ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "별표 표시된 메일 접기"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå sammen stjernemerkede e-poster"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mails met ster samenvouwen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwijaj wiadomości z gwiazdką"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recolher e-mails com estrela"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recolher e-mails com estrela"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restrânge e-mailurile cu stea"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сворачивать помеченные письма"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palos email-et me yll"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fäll ihop stjärnmärkta mejl"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yıldızlı e-postaları daralt"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Згортати листи із зірочкою"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折叠星标邮件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收合星號郵件"
+          }
+        }
+      }
+    },
     "New mail from these people gets a star." : {
       "comment" : "Settings › Lists and swipes › Starred senders: under the switch.",
       "localizations" : {
@@ -15924,6 +16073,155 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚無寄件人"
+          }
+        }
+      }
+    },
+    "Only the newest show, with Show all for the rest. Off, the section lists every one." : {
+      "comment" : "Under the switch Collapse starred emails: what it does.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazí se jen nejnovější, zbytek ukáže „Zobrazit vše“. Když je vypnuto, sekce obsahuje všechny."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun de nyeste vises, og resten vises med “Vis alle”. Når det er slået fra, viser sektionen dem alle."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die neuesten werden angezeigt, den Rest zeigt „Alle zeigen“. Wenn deaktiviert, führt der Abschnitt alle auf."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εμφανίζονται μόνο τα νεότερα, με «Εμφάνιση όλων» για τα υπόλοιπα. Όταν είναι ανενεργό, η ενότητα τα εμφανίζει όλα."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se ven los más recientes, con «Mostrar todo» para el resto. Si está desactivado, la sección los muestra todos."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vain uusimmat näkyvät, ja Näytä kaikki tuo loput. Kun asetus on pois päältä, osiossa näkyvät kaikki."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seuls les plus récents s’affichent, avec « Tout afficher » pour les autres. Désactivé, la section les affiche tous."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csak a legújabbak látszanak, a többit a „Összes megjelenítése” mutatja meg. Kikapcsolva a szakasz mindegyiket felsorolja."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vedono solo le più recenti, con “Mostra tutto” per le altre. Se disattivato, la sezione le elenca tutte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいものだけを表示し、残りは「すべて表示」で表示します。オフにすると、セクションにすべて表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 메일만 표시하고 나머지는 ‘모두 보기’로 볼 수 있습니다. 끄면 섹션에 모두 표시됩니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bare de nyeste vises, med «Vis alle» for resten. Når dette er av, viser seksjonen alle."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen de nieuwste worden getoond, met ‘Alles tonen’ voor de rest. Als dit uit staat, toont de sectie ze allemaal."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widać tylko najnowsze, a resztę pokazuje „Pokaż wszystkie”. Po wyłączeniu sekcja zawiera wszystkie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só os mais recentes aparecem, com “Mostrar tudo” para o restante. Desativado, a seção lista todos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só os mais recentes são mostrados, com “Mostrar tudo” para os restantes. Desativado, a secção lista todos."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se văd doar cele mai noi, iar „Afișează tot” arată restul. Când e dezactivată, secțiunea le listează pe toate."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видны только самые новые, остальные открывает «Показать все». Если выключено, в разделе все письма."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shfaqen vetëm më të rejat, me “Shfaqi të gjitha” për pjesën tjetër. Kur është joaktive, seksioni i liston të gjitha."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bara de senaste visas, med ”Visa alla” för resten. När det är av listar avsnittet alla."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca en yeniler görünür, kalanı için “Tümünü göster” vardır. Kapalıyken bölüm hepsini listeler."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видно лише найновіші, решту відкриває Показати всі. Коли вимкнено, у секції всі листи."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅显示最新的邮件，其余可通过“全部显示”查看。关闭后，该分区会列出所有邮件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅顯示最新的郵件，其餘可透過「全部顯示」查看。關閉後，該區段會列出所有郵件。"
           }
         }
       }
