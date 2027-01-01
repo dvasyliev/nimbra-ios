@@ -37,7 +37,10 @@ struct ThreadMailboxMenu: View {
                 Label { Text(starred ? "Remove star" : "Star") } icon: { Image(NimbraIcon.star.rawValue) }
             }
         }
-        StarSenderItems(id: id, people: app.starrableSender(of: id).map { [$0] } ?? [])
+        // Star {address} reads under Filter messages like this, as on the Mac. The action bar's
+        // menu (no Star of its own) opens upward and lists from the bottom.
+        let starSender = StarSenderItems(id: id, people: app.starrableSender(of: id).map { [$0] } ?? [])
+        if !hasStar { starSender }
         if app.filterSender(of: id) != nil {
             Button {
                 filtering = app.filterForm(like: id)
@@ -45,6 +48,7 @@ struct ThreadMailboxMenu: View {
                 Label { Text("Filter messages like this") } icon: { Image(NimbraIcon.sort.rawValue) }
             }
         }
+        if hasStar { starSender }
         Divider()
         if app.isBlocked(id) {
             Button {

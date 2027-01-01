@@ -107,7 +107,7 @@ struct ThreadSections: View {
                 .nimbraText(.footnote)
                 .foregroundStyle(Color.accent)
                 .padding(.horizontal, 20 - listInset)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

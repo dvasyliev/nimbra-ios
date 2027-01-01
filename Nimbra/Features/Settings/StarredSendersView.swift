@@ -6,106 +6,77 @@ import SwiftUI
 struct StarredSendersView: View {
     @Environment(AppModel.self) private var app
     @AppStorage(InboxType.key) private var inboxType = InboxType.standard
+    /// The row swiped open, by address.
+    @State private var openRow: String?
 
     var body: some View {
         let senders = app.starredSenders
-        List {
-            Section {
-                Toggle(isOn: app.preference(\.starredSendersOn)) {
-                    Text("Starred senders")
-                        .nimbraText(.body)
-                        .foregroundStyle(Color.textPrimary)
-                }
-                .tint(Color.accent)
-                .padding(.vertical, 5)
-                .listRowBackground(Color.surfaceHover)
-            } footer: {
-                footnote("New mail from these people gets a star.")
+        SettingsScreen(title: Text("Starred senders")) {
+            GroupCard {
+                SettingsToggleRow(title: Text("Starred senders"), divider: false, isOn: app.preference(\.starredSendersOn))
             }
+            GroupFootnote("New mail from these people gets a star.")
 
             if app.preferences.starredSendersOn && inboxType != .starredFirst {
-                Section {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Starred first is off")
-                            .nimbraText(.body)
-                            .foregroundStyle(Color.textPrimary)
+                GroupCard {
+                    note(
+                        Text("Starred first is off"), color: .textPrimary,
                         Text("Turn it on to see their mail in its own section at the top of the inbox.")
-                            .nimbraText(.footnote)
-                            .foregroundStyle(Color.textTertiary)
+                    )
+                    Button {
+                        inboxType = .starredFirst
+                    } label: {
+                        ListRow(Text("Turn on"), titleColor: .accent)
                     }
-                    .padding(.vertical, 5)
-                    .listRowBackground(Color.surfaceHover)
-                    Button("Turn on") { inboxType = .starredFirst }
-                        .nimbraText(.body)
-                        .foregroundStyle(Color.accent)
-                        .listRowBackground(Color.surfaceHover)
+                    .buttonStyle(.plain)
                 }
-                .listRowSeparatorTint(Color.borderSubtle)
+                Spacer().frame(height: 8)
             }
 
-            Section {
+            GroupCard {
                 if senders.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("No one yet")
-                            .nimbraText(.body)
-                            .foregroundStyle(Color.textSecondary)
+                    note(
+                        Text("No one yet"), color: .textSecondary,
                         Text("To add someone, touch and hold one of their emails and star its sender.")
-                            .nimbraText(.footnote)
-                            .foregroundStyle(Color.textTertiary)
-                    }
-                    .padding(.vertical, 5)
-                    .listRowBackground(Color.surfaceHover)
+                    )
                 } else {
-                    ForEach(senders, id: \.address) { sender in
-                        HStack(spacing: 12) {
-                            Icon(.user)
-                                .foregroundStyle(Color.accent)
-                                .accessibilityHidden(true)
-                            Text(verbatim: sender.address)
-                                .nimbraText(.body)
-                                .foregroundStyle(Color.textPrimary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                        }
-                        .padding(.vertical, 5)
-                        .swipeActions {
-                            Button("Remove", role: .destructive) {
-                                Task { await app.removeStarredSender(sender.address) }
-                            }
-                        }
+                    ForEach(Array(senders.enumerated()), id: \.element.address) { index, sender in
+                        ListRow(Text(verbatim: sender.address), icon: .user, divider: index > 0)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            // Opaque over the button as it slides: the card's own fill on the sheet's.
+                            .background(Color.surfaceHover)
+                            .background(Color.surfaceRaised)
+                            .swipeRow(
+                                id: sender.address,
+                                openRow: $openRow,
+                                trailing: [
+                                    SwipeAction(id: "remove", icon: .trash, title: "Remove", role: .destructive) {
+                                        Task { await app.removeStarredSender(sender.address) }
+                                    },
+                                ],
+                                fullSwipeTrailing: true
+                            )
                     }
-                    .listRowBackground(Color.surfaceHover)
-                    // The kit's rows have their hairline across the whole card.
-                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 }
-            }
-            .listRowSeparatorTint(Color.borderSubtle)
-        }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .contentMargins(.horizontal, 20, for: .scrollContent)
-        .contentMargins(.top, 4, for: .scrollContent)
-        .listSectionSpacing(16)
-        .background(Color.surfaceRaised)
-        .navigationTitle(Text("Starred senders"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("Starred senders")
-                    .nimbraText(.headline)
-                    .foregroundStyle(Color.textPrimary)
-                    .lineLimit(1)
-                    .accessibilityAddTraits(.isHeader)
             }
         }
         .task { await app.loadPreferences() }
     }
 
-    private func footnote(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .nimbraText(.footnote)
-            .foregroundStyle(Color.textTertiary)
-            .padding(.top, 6)
+    /// A card's two lines: what is so, and what to do about it.
+    private func note(_ title: Text, color: Color, _ detail: Text) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            title
+                .nimbraText(.body)
+                .foregroundStyle(color)
+            detail
+                .nimbraText(.footnote)
+                .foregroundStyle(Color.textTertiary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
     }
 }
 
